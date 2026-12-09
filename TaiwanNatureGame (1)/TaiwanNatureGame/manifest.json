@@ -1,0 +1,9 @@
+{
+  "name": "TaiwanNatureGame｜臺灣自然生態探索遊戲",
+  "short_name": "臺灣生態探索",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#dff3e4",
+  "theme_color": "#5cb874",
+  "description": "探索臺灣 22 縣市原生動物、培養寵物夥伴與合作淨化生態的網頁遊戲。"
+}

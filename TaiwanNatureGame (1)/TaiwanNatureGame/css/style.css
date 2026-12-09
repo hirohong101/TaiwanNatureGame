@@ -1,0 +1,1014 @@
+/* =========================================
+   臺灣自然生態探索遊戲 - 主選單樣式
+   風格：夢幻自然風、簡潔、可愛、手機優先
+   ========================================= */
+
+/* 顏色變數：集中管理配色，日後想換色系很方便 */
+:root {
+  --bg-top: #dff3e4;
+  --bg-mid: #f0f9ec;
+  --bg-bottom: #fff9e6;
+
+  --card-bg: rgba(255, 255, 255, 0.88);
+  --card-border: rgba(134, 189, 146, 0.35);
+
+  --text-main: #2e4a38;
+  --text-sub: #5f7d69;
+
+  --primary-start: #5cb874;
+  --primary-end: #3f9c68;
+  --primary-shadow: rgba(63, 156, 104, 0.28);
+
+  --btn-bg: #ffffff;
+  --btn-border: #d7ebd9;
+  --btn-hover: #f2fbf3;
+
+  --radius-lg: 24px;
+  --radius-md: 18px;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+  color: var(--text-main);
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: linear-gradient(165deg, var(--bg-top) 0%, var(--bg-mid) 52%, var(--bg-bottom) 100%);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 20px 16px;
+  overflow-x: hidden;
+  position: relative;
+}
+
+/* 夢幻自然風的柔和光點裝飾（純 CSS，不需要圖片） */
+body::before,
+body::after {
+  content: "";
+  position: fixed;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 0;
+}
+
+body::before {
+  width: 260px;
+  height: 260px;
+  top: -70px;
+  left: -60px;
+  background: radial-gradient(circle, rgba(164, 224, 174, 0.45) 0%, rgba(164, 224, 174, 0) 70%);
+}
+
+body::after {
+  width: 280px;
+  height: 280px;
+  bottom: -80px;
+  right: -60px;
+  background: radial-gradient(circle, rgba(255, 228, 158, 0.45) 0%, rgba(255, 228, 158, 0) 70%);
+}
+
+/* 手機優先主容器 */
+.game-shell {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 400px;
+  background: var(--card-bg);
+  border: 1.5px solid var(--card-border);
+  border-radius: var(--radius-lg);
+  padding: 28px 20px 22px;
+  box-shadow: 0 14px 36px rgba(64, 107, 77, 0.12);
+  backdrop-filter: blur(8px);
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+/* 頂部標題區 */
+.title-area {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.emblem {
+  width: 68px;
+  height: 68px;
+  border-radius: 22px;
+  background: linear-gradient(145deg, #e7f8ea, #fff7d6);
+  border: 1.5px solid #cde8d2;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-size: 34px;
+  box-shadow: 0 6px 14px rgba(92, 184, 116, 0.14);
+}
+
+.game-title {
+  font-size: 1.65rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: var(--text-main);
+}
+
+.game-subtitle {
+  font-size: 0.95rem;
+  color: var(--text-sub);
+  font-weight: 500;
+}
+
+/* 主選單按鈕區 */
+.menu-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* 通用按鈕樣式（觸控友善：最小高度與明確回饋） */
+.menu-btn {
+  border: none;
+  cursor: pointer;
+  font-family: inherit;
+  transition: transform 0.12s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  user-select: none;
+}
+
+.menu-btn:active {
+  transform: scale(0.97);
+}
+
+.menu-btn:focus-visible {
+  outline: 3px solid #72c687;
+  outline-offset: 2px;
+}
+
+/* 主要按鈕：開始探索 */
+.menu-btn--primary {
+  width: 100%;
+  min-height: 62px;
+  border-radius: var(--radius-md);
+  background: linear-gradient(135deg, var(--primary-start), var(--primary-end));
+  color: #ffffff;
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  box-shadow: 0 8px 20px var(--primary-shadow);
+}
+
+.menu-btn--primary:hover {
+  filter: brightness(1.04);
+}
+
+/* 次要按鈕：2x2 網格 */
+.menu-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+
+.menu-btn--secondary {
+  min-height: 82px;
+  padding: 12px;
+  border-radius: var(--radius-md);
+  background: var(--btn-bg);
+  border: 1.5px solid var(--btn-border);
+  color: var(--text-main);
+  flex-direction: column;
+  gap: 6px;
+  font-size: 1rem;
+  font-weight: 700;
+  box-shadow: 0 4px 12px rgba(64, 107, 77, 0.06);
+}
+
+.menu-btn--secondary:hover {
+  background: var(--btn-hover);
+  border-color: #a8d9b2;
+}
+
+.btn-icon {
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+/* 按鈕點擊後的提示訊息區 */
+.status-box {
+  background: #f5fbf6;
+  border: 1px dashed #b9dec0;
+  border-radius: 14px;
+  padding: 12px 14px;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: var(--text-sub);
+  text-align: center;
+  min-height: 64px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+}
+
+.status-box__title {
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+/* 底部版本資訊 */
+.footer-info {
+  text-align: center;
+  font-size: 0.8rem;
+  color: #7e9a87;
+}
+
+/* =========================================
+   玩家資訊列（主選單上方）
+   ========================================= */
+.player-bar {
+  background: linear-gradient(135deg, #f3fbf4, #fffdf2);
+  border: 1.5px solid #cfe7d3;
+  border-radius: 16px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.player-bar__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.player-name-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.player-nickname {
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--text-main);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.player-level {
+  flex-shrink: 0;
+  background: #dff3e4;
+  color: #2f6e44;
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 999px;
+}
+
+.player-bar__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 0.84rem;
+  color: var(--text-sub);
+}
+
+.meta-pill {
+  background: rgba(255, 255, 255, 0.85);
+  border: 1px solid #d9ecd9;
+  border-radius: 999px;
+  padding: 3px 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 600;
+}
+
+/* =========================================
+   設定彈窗（修改暱稱、測試縣市、本機存檔管理）
+   ========================================= */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: rgba(34, 58, 43, 0.42);
+  backdrop-filter: blur(4px);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 16px;
+}
+
+.modal-overlay[hidden] {
+  display: none;
+}
+
+.modal-card {
+  width: 100%;
+  max-width: 390px;
+  max-height: 90dvh;
+  overflow-y: auto;
+  background: #ffffff;
+  border: 1.5px solid #cde6d2;
+  border-radius: 22px;
+  padding: 20px;
+  box-shadow: 0 18px 42px rgba(34, 58, 43, 0.22);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.modal-title {
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: var(--text-main);
+}
+
+.modal-close-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  border: 1.5px solid #d7ebd9;
+  background: #f5fbf6;
+  color: var(--text-main);
+  font-size: 1.1rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.modal-close-btn:hover {
+  background: #e9f6ec;
+}
+
+.settings-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.form-label {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.form-input,
+.form-select {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1.5px solid #cde4d1;
+  background: #fbfefb;
+  color: var(--text-main);
+  font-family: inherit;
+  font-size: 0.95rem;
+}
+
+.form-input:focus,
+.form-select:focus {
+  outline: none;
+  border-color: #5cb874;
+  box-shadow: 0 0 0 3px rgba(92, 184, 116, 0.2);
+}
+
+.save-summary {
+  background: #f6fbf7;
+  border: 1px solid #d9ecd9;
+  border-radius: 14px;
+  padding: 12px;
+  font-size: 0.85rem;
+  color: var(--text-sub);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.save-summary__row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.save-summary__value {
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.modal-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.action-btn {
+  width: 100%;
+  min-height: 46px;
+  border-radius: 14px;
+  font-family: inherit;
+  font-size: 0.96rem;
+  font-weight: 700;
+  cursor: pointer;
+  border: none;
+  transition: transform 0.12s ease, filter 0.15s ease;
+}
+
+.action-btn:active {
+  transform: scale(0.98);
+}
+
+.action-btn--save {
+  background: linear-gradient(135deg, var(--primary-start), var(--primary-end));
+  color: #ffffff;
+  box-shadow: 0 6px 14px var(--primary-shadow);
+}
+
+.action-btn--danger {
+  background: #fff4f2;
+  color: #b94a3e;
+  border: 1.5px solid #f2cbc6;
+}
+
+.action-btn--danger:hover {
+  background: #ffe8e5;
+}
+
+.form-error {
+  font-size: 0.82rem;
+  color: #c0483e;
+  min-height: 1.1em;
+}
+
+/* =========================================
+   動物圖鑑彈窗樣式
+   ========================================= */
+.modal-card--wide {
+  max-width: 440px;
+}
+
+.pokedex-toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pokedex-progress {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: #2f6e44;
+  background: #eaf7ec;
+  border: 1px solid #cde6d2;
+  border-radius: 12px;
+  padding: 8px 12px;
+  text-align: center;
+}
+
+.action-btn--soft {
+  background: #f2fbf3;
+  color: #2f6e44;
+  border: 1.5px solid #bfe2c5;
+}
+
+.action-btn--soft:hover {
+  background: #e4f6e7;
+}
+
+.pokedex-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+
+.species-card {
+  border-radius: 16px;
+  padding: 12px 10px;
+  border: 1.5px solid #d7ebd9;
+  background: #ffffff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  text-align: center;
+  cursor: pointer;
+  font-family: inherit;
+  transition: transform 0.12s ease, border-color 0.15s ease;
+}
+
+.species-card:active {
+  transform: scale(0.97);
+}
+
+.species-card--locked {
+  background: #f4f7f5;
+  border-style: dashed;
+  border-color: #cfdcd2;
+  color: #829688;
+  cursor: default;
+}
+
+.species-card--selected {
+  border-color: #5cb874;
+  background: #f2fbf3;
+}
+
+.species-card__emoji {
+  font-size: 2rem;
+  line-height: 1.1;
+}
+
+.species-card--locked .species-card__emoji {
+  filter: grayscale(1) opacity(0.35);
+}
+
+.species-card__name {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.species-card--locked .species-card__name {
+  color: #829688;
+}
+
+.species-detail {
+  background: #f6fbf7;
+  border: 1.5px solid #cbe4cf;
+  border-radius: 16px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.species-detail[hidden] {
+  display: none;
+}
+
+.species-detail__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.species-detail__emoji {
+  font-size: 2.2rem;
+}
+
+.species-detail__name {
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: var(--text-main);
+}
+
+.species-detail__sci {
+  font-size: 0.82rem;
+  color: var(--text-sub);
+  font-style: italic;
+}
+
+.species-detail__meta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.85rem;
+  color: var(--text-main);
+}
+
+.species-detail__desc {
+  font-size: 0.86rem;
+  line-height: 1.5;
+  color: var(--text-sub);
+}
+
+.pets-empty {
+  text-align: center;
+  padding: 20px 12px;
+  font-size: 0.9rem;
+  color: var(--text-sub);
+  background: #f7fbf8;
+  border: 1px dashed #cde4d1;
+  border-radius: 14px;
+}
+
+.pets-empty[hidden] {
+  display: none;
+}
+
+.pet-card__meta {
+  font-size: 0.78rem;
+  color: var(--text-sub);
+}
+
+.affection-bar {
+  width: 100%;
+  height: 10px;
+  background: #e3f0e5;
+  border-radius: 999px;
+  overflow: hidden;
+  margin: 2px 0 4px;
+}
+
+.affection-bar__fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #74c989, #45a36b);
+  border-radius: 999px;
+  transition: width 0.25s ease;
+}
+
+.pet-actions {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+
+.pet-interaction-msg {
+  font-size: 0.84rem;
+  color: #2f6e44;
+  text-align: center;
+  min-height: 1.2em;
+  font-weight: 600;
+}
+
+/* =========================================
+   餵食系統樣式
+   ========================================= */
+.food-selector {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.food-pill {
+  border: 1.5px solid #d7ebd9;
+  background: #ffffff;
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-family: inherit;
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--text-main);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.food-pill--active {
+  border-color: #5cb874;
+  background: #e8f7eb;
+  color: #26613a;
+}
+
+.feeding-status-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.84rem;
+  color: var(--text-sub);
+  font-weight: 600;
+}
+
+.mini-link-btn {
+  border: none;
+  background: transparent;
+  color: #2f6e44;
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.feeding-stage {
+  background: linear-gradient(135deg, #f2fbf3, #fffbe8);
+  border: 1.5px solid #bfe2c5;
+  border-radius: 16px;
+  padding: 14px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.feeding-stage[hidden] {
+  display: none;
+}
+
+.feeding-stage__pets {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  font-size: 1.7rem;
+}
+
+.feeding-bounce {
+  display: inline-block;
+  animation: eatBounce 0.65s ease-in-out infinite alternate;
+}
+
+@keyframes eatBounce {
+  from {
+    transform: translateY(0) scale(1);
+  }
+  to {
+    transform: translateY(-6px) scale(1.1);
+  }
+}
+
+.feeding-stage__text {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #2f6e44;
+}
+
+/* =========================================
+   任務與成就樣式
+   ========================================= */
+.tab-row {
+  display: flex;
+  gap: 6px;
+}
+
+.tab-btn {
+  flex: 1;
+  min-height: 36px;
+  border-radius: 12px;
+  border: 1.5px solid #d7ebd9;
+  background: #ffffff;
+  color: var(--text-sub);
+  font-family: inherit;
+  font-size: 0.86rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.tab-btn--active {
+  background: #e6f6e9;
+  border-color: #5cb874;
+  color: #26613a;
+}
+
+.quests-list,
+.achievements-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.quests-list[hidden],
+.achievements-panel[hidden] {
+  display: none;
+}
+
+.quest-card {
+  background: #f8fcf9;
+  border: 1.5px solid #d7ebd9;
+  border-radius: 14px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.quest-card__top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-weight: 800;
+  font-size: 0.94rem;
+}
+
+.quest-card__desc {
+  font-size: 0.83rem;
+  color: var(--text-sub);
+}
+
+.quest-card__actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.ach-card-expand {
+  grid-column: span 2;
+  background: #f5fbf6;
+  border: 1.5px solid #86bd92;
+  border-radius: 14px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.85rem;
+}
+
+/* =========================================
+   地圖與領取獎勵彈窗樣式
+   ========================================= */
+.taiwan-map {
+  width: 100%;
+  height: 320px;
+  border-radius: 16px;
+  border: 1.5px solid #cde6d2;
+  overflow: hidden;
+  z-index: 1;
+}
+
+.reward-card {
+  max-width: 320px;
+  text-align: center;
+  align-items: center;
+  animation: rewardPop 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.reward-card__icon {
+  font-size: 3rem;
+  line-height: 1;
+}
+
+.reward-card__title {
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: var(--text-main);
+}
+
+.reward-card__desc {
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: #2f6e44;
+  background: #eaf7ec;
+  border-radius: 12px;
+  padding: 10px 14px;
+  width: 100%;
+}
+
+@keyframes rewardPop {
+  from {
+    opacity: 0;
+    transform: scale(0.78) translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.fallback-map {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(160deg, #dff1f5 0%, #e7f6ea 55%, #f5f9e8 100%);
+}
+
+.fallback-map__badge {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  right: 8px;
+  background: rgba(255, 255, 255, 0.9);
+  border: 1px solid #cde6d2;
+  border-radius: 10px;
+  padding: 5px 8px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: #2f6e44;
+  text-align: center;
+  z-index: 2;
+}
+
+.fallback-pin {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  border: 1.5px solid #86bd92;
+  background: #ffffff;
+  color: #2e4a38;
+  border-radius: 999px;
+  padding: 2px 7px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  z-index: 1;
+}
+
+.fallback-pin--active {
+  background: #45a36b;
+  border-color: #2f6e44;
+  color: #ffffff;
+  z-index: 3;
+  box-shadow: 0 3px 10px rgba(47, 110, 68, 0.35);
+}
+
+.explore-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.action-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.fallback-obj,
+.maplibre-obj-pin {
+  border: 1.5px solid #cde6d2;
+  background: rgba(255, 255, 255, 0.94);
+  border-radius: 999px;
+  width: 34px;
+  height: 34px;
+  font-size: 1.15rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 3px 8px rgba(46, 74, 56, 0.18);
+}
+
+.fallback-obj {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  z-index: 4;
+}
+
+.fallback-obj--boss {
+  border-color: #e5989b;
+  background: #fff1f2;
+}
+
+/* =========================================
+   手機全螢幕模式（類似 Pikmin Bloom）
+   ========================================= */
+@media (max-width: 520px) {
+  body {
+    padding: 0;
+    align-items: stretch;
+  }
+
+  .game-shell {
+    max-width: 100%;
+    min-height: 100dvh;
+    border-radius: 0;
+    border: none;
+    justify-content: space-between;
+    padding: 24px 18px 20px;
+  }
+
+  .modal-overlay {
+    padding: 0;
+  }
+
+  .modal-card,
+  .modal-card--wide {
+    max-width: 100%;
+    width: 100%;
+    min-height: 100dvh;
+    max-height: 100dvh;
+    border-radius: 0;
+    border: none;
+  }
+
+  .taiwan-map {
+    height: calc(100dvh - 320px);
+    min-height: 260px;
+  }
+}
+
+
+
+
+
+
+
+
+
+
+
