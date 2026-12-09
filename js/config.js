@@ -62,12 +62,12 @@ window.GameConfig = {
   // Firebase 雲端存檔設定（免費 Spark 方案，將 Firebase Console 取得的設定貼到這裡即可）
   firebaseConfig: {
     apiKey: "AIzaSyB3nhlbu48Na95ozBFq61U6fzwrkcieUo4",
-  authDomain: "taiwannaturegame.firebaseapp.com",
-  projectId: "taiwannaturegame",
-  storageBucket: "taiwannaturegame.firebasestorage.app",
-  messagingSenderId: "507224102151",
-  appId: "1:507224102151:web:fa61ff0713f0653181a1a2",
-  measurementId: "G-RZFJDRHCL4"
+    authDomain: "taiwannaturegame.firebaseapp.com",
+    projectId: "taiwannaturegame",
+    storageBucket: "taiwannaturegame.firebasestorage.app",
+    messagingSenderId: "507224102151",
+    appId: "1:507224102151:web:fa61ff0713f0653181a1a2",
+    measurementId: "G-RZFJDRHCL4"
   },
 
   // 圖鑑總物種數（22 縣市 × 8 種）
@@ -90,6 +90,27 @@ window.GameConfig = {
     types: ["塑膠污染", "海洋垃圾", "水污染", "空氣污染", "土壤污染", "外來入侵與生態失衡"]
   },
 
+  // 商店與培養材料設定（依計畫書第 8 & 17 節：價格皆可隨時修改）
+  shopConfig: {
+    foodPrice: 15,
+    purifyTicketPrice: 40,
+    capacityExpandPrice: 100,
+    capacityExpandAmount: 10
+  },
+  materials: [
+    { id: "essence", name: "自然精華", emoji: "✨" },
+    { id: "pollen", name: "生命花粉", emoji: "🌼" },
+    { id: "crystal", name: "清泉結晶", emoji: "💧" },
+    { id: "seed", name: "成長種子", emoji: "🌱" }
+  ],
+
+  // 稱號清單（依計畫書第 14 節：一次只能裝備一個稱號）
+  titles: [
+    { id: "title_beginner", name: "自然新手", desc: "踏出探索臺灣的第一步" },
+    { id: "title_collector", name: "生態觀察家", desc: "發現至少 5 種臺灣原生動物" },
+    { id: "title_guardian", name: "淨化守護者", desc: "擁有至少 3 隻動物夥伴" }
+  ],
+
   // 主選單按鈕設定（可自由調整顯示文字與說明）
   menuItems: {
     explore: {
@@ -111,6 +132,14 @@ window.GameConfig = {
     friends: {
       label: "好友",
       hint: "新增好友並邀請一起淨化生態 Boss"
+    },
+    shop: {
+      label: "商店",
+      hint: "使用自然幣購買食物、淨化券或擴充寵物容量"
+    },
+    profile: {
+      label: "個人檔案",
+      hint: "查看探索統計、培養材料與裝備稱號"
     },
     settings: {
       label: "設定",

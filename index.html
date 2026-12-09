@@ -65,6 +65,16 @@
           <span class="btn-label">好友</span>
         </button>
 
+        <button type="button" class="menu-btn menu-btn--secondary" data-menu-key="shop">
+          <span class="btn-icon" aria-hidden="true">🛍️</span>
+          <span class="btn-label">商店</span>
+        </button>
+
+        <button type="button" class="menu-btn menu-btn--secondary" data-menu-key="profile">
+          <span class="btn-icon" aria-hidden="true">👤</span>
+          <span class="btn-label">個人檔案</span>
+        </button>
+
         <button type="button" class="menu-btn menu-btn--secondary" data-menu-key="settings">
           <span class="btn-icon" aria-hidden="true">⚙️</span>
           <span class="btn-label">設定</span>
@@ -182,7 +192,8 @@
       <div class="pokedex-toolbar">
         <div class="pokedex-progress" id="pets-capacity-info">寵物容量：0 / 100</div>
         <button type="button" id="open-feeding-btn" class="action-btn action-btn--save">🍎 餵食夥伴</button>
-        <button type="button" id="test-roll-pet-btn" class="action-btn action-btn--soft">🎡 測試用：目前縣市轉盤抽 1 隻</button>
+        <button type="button" id="use-wheel-btn" class="action-btn action-btn--soft">🎡 使用步數轉盤抽 1 隻（0）</button>
+        <button type="button" id="test-roll-pet-btn" class="action-btn action-btn--soft">✨ 測試用：目前縣市抽 1 隻</button>
       </div>
 
       <div id="pets-empty-msg" class="pets-empty" hidden>目前還沒有動物夥伴，點擊上方按鈕抽一隻試試看吧！</div>
@@ -211,6 +222,7 @@
           <button type="button" id="pet-action-call" class="action-btn action-btn--soft">📣 呼喚</button>
         </div>
         <button type="button" id="pet-action-exp" class="action-btn action-btn--soft">✨ 測試用：+25 EXP</button>
+        <button type="button" id="pet-action-release" class="action-btn action-btn--danger">🌿 送回自然（換取培養材料）</button>
         <div id="pet-interaction-msg" class="pet-interaction-msg" aria-live="polite"></div>
       </section>
     </div>
@@ -357,6 +369,36 @@
 
       <button type="button" id="attack-boss-btn" class="action-btn action-btn--save">🌿 派遣寵物淨化 Boss</button>
       <div id="boss-result-msg" class="pet-interaction-msg" aria-live="polite"></div>
+    </div>
+  </div>
+
+  <!-- 自然幣商店彈窗 -->
+  <div id="shop-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="shop-modal-title" hidden>
+    <div class="modal-card modal-card--wide">
+      <div class="modal-header">
+        <h2 id="shop-modal-title" class="modal-title">🛍️ 自然幣商店</h2>
+        <button type="button" id="close-shop-btn" class="modal-close-btn" aria-label="關閉商店">✕</button>
+      </div>
+
+      <div class="pokedex-progress" id="shop-coins-info">目前擁有：🍃 100 自然幣</div>
+      <div id="shop-items-list" class="quests-list"></div>
+      <div id="shop-msg" class="pet-interaction-msg" aria-live="polite"></div>
+    </div>
+  </div>
+
+  <!-- 個人檔案彈窗 -->
+  <div id="profile-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="profile-modal-title" hidden>
+    <div class="modal-card modal-card--wide">
+      <div class="modal-header">
+        <h2 id="profile-modal-title" class="modal-title">👤 個人檔案</h2>
+        <button type="button" id="close-profile-btn" class="modal-close-btn" aria-label="關閉個人檔案">✕</button>
+      </div>
+
+      <div id="profile-summary" class="save-summary"></div>
+      <div class="form-label">🏅 裝備稱號（一次只能裝備一個）</div>
+      <div id="profile-titles-list" class="food-selector"></div>
+      <div class="form-label">🌿 培養材料背包</div>
+      <div id="profile-materials-list" class="save-summary"></div>
     </div>
   </div>
 

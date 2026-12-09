@@ -1002,6 +1002,75 @@ body::after {
   }
 }
 
+/* =========================================
+   電腦版全版畫面優化（玩家資訊列放左上角）
+   ========================================= */
+@media (min-width: 521px) {
+  body {
+    padding: 0;
+    align-items: stretch;
+  }
+
+  .game-shell {
+    max-width: 100%;
+    min-height: 100dvh;
+    border-radius: 0;
+    border: none;
+    padding: 24px 36px;
+    display: grid;
+    grid-template-columns: 320px 1fr;
+    grid-template-rows: auto 1fr auto auto;
+    gap: 20px 28px;
+    align-content: start;
+  }
+
+  .player-bar {
+    grid-column: 1;
+    grid-row: 1;
+    align-self: start;
+  }
+
+  .title-area {
+    grid-column: 2;
+    grid-row: 1;
+    flex-direction: row;
+    justify-content: flex-end;
+    text-align: right;
+    gap: 14px;
+  }
+
+  .menu-nav {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    max-width: 820px;
+    width: 100%;
+    margin: auto;
+  }
+
+  .menu-grid {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+  }
+
+  .status-box {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    max-width: 820px;
+    width: 100%;
+    margin: 0 auto;
+  }
+
+  .footer-info {
+    grid-column: 1 / -1;
+    grid-row: 4;
+  }
+
+  .taiwan-map {
+    height: 440px;
+  }
+}
+
+
 
 
 

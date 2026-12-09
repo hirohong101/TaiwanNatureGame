@@ -57,6 +57,15 @@ window.FirebaseSync = (function () {
     await auth.signOut();
   }
 
+  function isFreshDefault(localData) {
+    return (
+      (localData.level || 1) === 1 &&
+      (localData.exp || 0) === 0 &&
+      (localData.pets || []).length === 0 &&
+      (localData.discoveredSpecies || []).length === 0
+    );
+  }
+
   async function syncSaveData(localData) {
     if (!init() || !auth || !db || !auth.currentUser) {
       return { ok: false, message: "請先登入 Google 帳號。" };
@@ -72,7 +81,7 @@ window.FirebaseSync = (function () {
         const cloudTime = new Date(cloud.updatedAt || 0).getTime();
         const localTime = new Date(localData.updatedAt || 0).getTime();
 
-        if (cloudTime > localTime) {
+        if (isFreshDefault(localData) || cloudTime > localTime) {
           return { ok: true, action: "downloaded", data: cloud };
         }
       }
@@ -84,11 +93,21 @@ window.FirebaseSync = (function () {
     }
   }
 
+  function onAuthReady(callback) {
+    if (!init() || !auth) return;
+    auth.onAuthStateChanged(function (user) {
+      if (user && typeof callback === "function") {
+        callback(user);
+      }
+    });
+  }
+
   return {
     isConfigured: isConfigured,
     getCurrentUser: getCurrentUser,
     signInWithGoogle: signInWithGoogle,
     signOut: signOut,
-    syncSaveData: syncSaveData
+    syncSaveData: syncSaveData,
+    onAuthReady: onAuthReady
   };
 })();

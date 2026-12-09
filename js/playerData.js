@@ -29,6 +29,7 @@ window.PlayerData = (function () {
       natureCoins: defaults.natureCoins,
       petCapacity: defaults.petCapacity,
       currentCounty: defaults.currentCounty,
+      equippedTitle: "自然新手",
       soundEnabled: true,
       foods: createDefaultFoods(),
       // 任務與成就進度（步驟 8）
@@ -450,6 +451,76 @@ window.PlayerData = (function () {
   }
 
   /**
+   * 商店購買（食物 / 淨化券 / 擴充寵物容量）
+   */
+  function buyShopItem(itemType, itemId) {
+    const current = load();
+    const shop = window.GameConfig.shopConfig || {};
+    let cost = 0;
+
+    if (itemType === "food") {
+      cost = shop.foodPrice || 15;
+      if ((current.natureCoins || 0) < cost) return { ok: false, reason: "no_coins", player: current };
+      current.natureCoins -= cost;
+      const foods = Object.assign(createDefaultFoods(), current.foods || {});
+      foods[itemId] = (foods[itemId] || 0) + 1;
+      current.foods = foods;
+      return { ok: true, player: save(current), msg: "已購買 1 份食物！" };
+    }
+
+    if (itemType === "purifyTicket") {
+      cost = shop.purifyTicketPrice || 40;
+      if ((current.natureCoins || 0) < cost) return { ok: false, reason: "no_coins", player: current };
+      current.natureCoins -= cost;
+      current.purifyTickets = (current.purifyTickets || 0) + 1;
+      return { ok: true, player: save(current), msg: "已購買 1 張淨化券！" };
+    }
+
+    if (itemType === "expandCapacity") {
+      cost = shop.capacityExpandPrice || 100;
+      const amount = shop.capacityExpandAmount || 10;
+      if ((current.natureCoins || 0) < cost) return { ok: false, reason: "no_coins", player: current };
+      current.natureCoins -= cost;
+      current.petCapacity = (current.petCapacity || 100) + amount;
+      return { ok: true, player: save(current), msg: "寵物容量已擴充 +" + amount + "！" };
+    }
+
+    return { ok: false, player: current };
+  }
+
+  /**
+   * 消耗 1 次步數轉盤資格抽取寵物
+   */
+  function useWheelTicket(speciesId) {
+    const current = load();
+    if ((current.wheelTickets || 0) <= 0) {
+      return { ok: false, reason: "no_ticket", player: current };
+    }
+    const res = addPet(speciesId);
+    if (!res.ok) return res;
+    res.player.wheelTickets = Math.max(0, (res.player.wheelTickets || 0) - 1);
+    return { ok: true, pet: res.pet, player: save(res.player) };
+  }
+
+  /**
+   * 送回自然：移除該隻寵物並獲得隨機培養材料（圖鑑紀錄永久保留）
+   */
+  function releasePet(petId) {
+    const current = load();
+    const exists = current.pets.some(function (p) { return p.id === petId; });
+    if (!exists) return { ok: false, player: current };
+
+    current.pets = current.pets.filter(function (p) { return p.id !== petId; });
+    const mats = window.GameConfig.materials || [{ id: "essence", name: "自然精華", emoji: "✨" }];
+    const picked = mats[Math.floor(Math.random() * mats.length)];
+
+    current.materials = Object.assign({}, current.materials || {});
+    current.materials[picked.id] = (current.materials[picked.id] || 0) + 1;
+
+    return { ok: true, material: picked, player: save(current) };
+  }
+
+  /**
    * 重置本機玩家資料為初始狀態（測試用）
    */
   function reset() {
@@ -478,6 +549,9 @@ window.PlayerData = (function () {
     recordExploration: recordExploration,
     addFriend: addFriend,
     useBossEntry: useBossEntry,
+    buyShopItem: buyShopItem,
+    useWheelTicket: useWheelTicket,
+    releasePet: releasePet,
     getAffectionLabel: getAffectionLabel,
     reset: reset
   };

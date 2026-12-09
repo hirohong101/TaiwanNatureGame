@@ -130,6 +130,22 @@
   const attackBossBtn = document.getElementById("attack-boss-btn");
   const bossResultMsg = document.getElementById("boss-result-msg");
 
+  // 商店與轉盤/送回自然元素
+  const useWheelBtn = document.getElementById("use-wheel-btn");
+  const petActionRelease = document.getElementById("pet-action-release");
+  const shopModal = document.getElementById("shop-modal");
+  const closeShopBtn = document.getElementById("close-shop-btn");
+  const shopCoinsInfo = document.getElementById("shop-coins-info");
+  const shopItemsList = document.getElementById("shop-items-list");
+  const shopMsg = document.getElementById("shop-msg");
+
+  // 個人檔案彈窗元素
+  const profileModal = document.getElementById("profile-modal");
+  const closeProfileBtn = document.getElementById("close-profile-btn");
+  const profileSummaryEl = document.getElementById("profile-summary");
+  const profileTitlesListEl = document.getElementById("profile-titles-list");
+  const profileMaterialsListEl = document.getElementById("profile-materials-list");
+
   const summaryLevelExp = document.getElementById("summary-level-exp");
   const summaryCoins = document.getElementById("summary-coins");
   const summaryPets = document.getElementById("summary-pets");
@@ -188,7 +204,8 @@
   // 3. 將玩家資料渲染到主畫面頂部資訊列
   function renderPlayerBar() {
     currentPlayer = playerStore.ensureDailyReset();
-    if (playerNicknameEl) playerNicknameEl.textContent = currentPlayer.nickname;
+    const titleTag = currentPlayer.equippedTitle ? "【" + currentPlayer.equippedTitle + "】" : "";
+    if (playerNicknameEl) playerNicknameEl.textContent = titleTag + currentPlayer.nickname;
     if (playerLevelEl) playerLevelEl.textContent = "Lv." + currentPlayer.level;
     if (playerCoinsEl) playerCoinsEl.textContent = String(currentPlayer.natureCoins);
     if (playerCountyEl) playerCountyEl.textContent = currentPlayer.currentCounty;
@@ -345,6 +362,9 @@
     currentPlayer = playerStore.load();
     petsCapacityInfo.textContent =
       "寵物容量：" + currentPlayer.pets.length + " / " + currentPlayer.petCapacity;
+    if (useWheelBtn) {
+      useWheelBtn.textContent = "🎡 使用步數轉盤抽 1 隻（" + (currentPlayer.wheelTickets || 0) + "）";
+    }
 
     petsGrid.innerHTML = "";
     petDetail.hidden = true;
@@ -1029,6 +1049,16 @@
         return;
       }
 
+      if (key === "shop") {
+        openShopModal();
+        return;
+      }
+
+      if (key === "profile") {
+        openProfileModal();
+        return;
+      }
+
       setStatus("已點擊「" + item.label + "」", item.hint);
     });
   });
@@ -1667,6 +1697,179 @@
       currentPlayer = playerStore.save(cur);
       syncSoundBtnText();
       if (cur.soundEnabled && window.SoundFX) window.SoundFX.playClick();
+    });
+  }
+
+  // 14. 自然幣商店、步數轉盤與送回自然
+  function renderShopModal() {
+    currentPlayer = playerStore.load();
+    const shop = config.shopConfig || {};
+    shopCoinsInfo.textContent = "目前擁有：🍃 " + currentPlayer.natureCoins + " 自然幣";
+    shopItemsList.innerHTML = "";
+
+    const items = [
+      { title: "🍎 野果 ×1", desc: "餵食動物夥伴", price: shop.foodPrice || 15, type: "food", id: "fruit" },
+      { title: "🐛 昆蟲 ×1", desc: "餵食動物夥伴", price: shop.foodPrice || 15, type: "food", id: "insect" },
+      { title: "🎫 淨化券 ×1", desc: "參與 Boss 生態淨化", price: shop.purifyTicketPrice || 40, type: "purifyTicket", id: "ticket" },
+      { title: "📦 擴充寵物容量 +" + (shop.capacityExpandAmount || 10), desc: "增加可持有寵物上限", price: shop.capacityExpandPrice || 100, type: "expandCapacity", id: "cap" }
+    ];
+
+    items.forEach(function (it) {
+      const card = document.createElement("div");
+      card.className = "quest-card";
+      card.innerHTML =
+        '<div class="quest-card__top"><span>' + it.title + '</span><span>🍃 ' + it.price + '</span></div>' +
+        '<div class="quest-card__desc">' + it.desc + '</div>';
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "action-btn action-btn--save";
+      btn.textContent = "購買";
+      btn.addEventListener("click", function () {
+        const res = playerStore.buyShopItem(it.type, it.id);
+        if (!res.ok) {
+          shopMsg.textContent = "自然幣不足喔！";
+          return;
+        }
+        currentPlayer = res.player;
+        renderPlayerBar();
+        renderShopModal();
+        shopMsg.textContent = res.msg;
+      });
+      card.appendChild(btn);
+      shopItemsList.appendChild(card);
+    });
+  }
+
+  function openShopModal() {
+    shopMsg.textContent = "";
+    renderShopModal();
+    shopModal.hidden = false;
+  }
+
+  function closeShopModal() {
+    shopModal.hidden = true;
+  }
+
+  if (closeShopBtn) closeShopBtn.addEventListener("click", closeShopModal);
+  if (shopModal) {
+    shopModal.addEventListener("click", function (e) {
+      if (e.target === shopModal) closeShopModal();
+    });
+  }
+
+  if (useWheelBtn) {
+    useWheelBtn.addEventListener("click", function () {
+      currentPlayer = playerStore.load();
+      const picked = rollSpeciesByCounty(currentPlayer.currentCounty);
+      if (!picked) return;
+      const res = playerStore.useWheelTicket(picked.id);
+      if (!res.ok) {
+        if (petInteractionMsg) {
+          petInteractionMsg.textContent = res.reason === "no_ticket" ? "目前沒有轉盤資格（每日 3,000 步可獲得 1 次）！" : "寵物容量已滿！";
+        }
+        return;
+      }
+      currentPlayer = res.player;
+      selectedPetId = res.pet.id;
+      renderPlayerBar();
+      renderPets();
+      showRewardPopup("步數轉盤抽中！", "遇見「" + picked.name + "」（個性：" + res.pet.personality + "）");
+    });
+  }
+
+  if (petActionRelease) {
+    petActionRelease.addEventListener("click", function () {
+      if (!selectedPetId) return;
+      const res = playerStore.releasePet(selectedPetId);
+      if (!res.ok) return;
+      currentPlayer = res.player;
+      selectedPetId = null;
+      renderPets();
+      showRewardPopup("已送回自然", "獲得培養材料：" + res.material.emoji + " " + res.material.name + " ×1");
+    });
+  }
+
+  // 14-1. 個人檔案彈窗
+  function renderProfileModal() {
+    currentPlayer = playerStore.load();
+    profileSummaryEl.innerHTML =
+      '<div class="save-summary__row"><span>暱稱</span><span class="save-summary__value">' + currentPlayer.nickname + '</span></div>' +
+      '<div class="save-summary__row"><span>裝備稱號</span><span class="save-summary__value">' + (currentPlayer.equippedTitle || "無") + '</span></div>' +
+      '<div class="save-summary__row"><span>等級 / EXP</span><span class="save-summary__value">Lv.' + currentPlayer.level + '（' + currentPlayer.exp + ' EXP）</span></div>' +
+      '<div class="save-summary__row"><span>圖鑑進度</span><span class="save-summary__value">' + currentPlayer.discoveredSpecies.length + ' / ' + config.totalSpeciesCount + '</span></div>' +
+      '<div class="save-summary__row"><span>寵物數量</span><span class="save-summary__value">' + currentPlayer.pets.length + ' / ' + currentPlayer.petCapacity + '</span></div>' +
+      '<div class="save-summary__row"><span>好友人數</span><span class="save-summary__value">' + (currentPlayer.friends || []).length + ' 位</span></div>';
+
+    profileTitlesListEl.innerHTML = "";
+    (config.titles || []).forEach(function (t) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "food-pill" + (currentPlayer.equippedTitle === t.name ? " food-pill--active" : "");
+      btn.textContent = "🏅 " + t.name;
+      btn.title = t.desc;
+      btn.addEventListener("click", function () {
+        currentPlayer = playerStore.load();
+        currentPlayer.equippedTitle = t.name;
+        currentPlayer = playerStore.save(currentPlayer);
+        renderPlayerBar();
+        renderProfileModal();
+      });
+      profileTitlesListEl.appendChild(btn);
+    });
+
+    const mats = currentPlayer.materials || {};
+    profileMaterialsListEl.innerHTML = (config.materials || []).map(function (m) {
+      return '<div class="save-summary__row"><span>' + m.emoji + ' ' + m.name + '</span><span class="save-summary__value">' + (mats[m.id] || 0) + '</span></div>';
+    }).join("");
+  }
+
+  function openProfileModal() {
+    renderProfileModal();
+    profileModal.hidden = false;
+  }
+
+  function closeProfileModal() {
+    profileModal.hidden = true;
+  }
+
+  if (closeProfileBtn) closeProfileBtn.addEventListener("click", closeProfileModal);
+  if (profileModal) {
+    profileModal.addEventListener("click", function (e) {
+      if (e.target === profileModal) closeProfileModal();
+    });
+  }
+
+  // 15. 已登入後自動背景雲端同步（含關閉/切換網頁時觸發）
+  let autoSyncTimer = null;
+  function scheduleAutoCloudSync() {
+    if (!window.FirebaseSync || !window.FirebaseSync.isConfigured()) return;
+    if (!window.FirebaseSync.getCurrentUser()) return;
+    if (autoSyncTimer) window.clearTimeout(autoSyncTimer);
+    autoSyncTimer = window.setTimeout(function () {
+      window.FirebaseSync.syncSaveData(playerStore.load()).catch(function () {});
+    }, 2000);
+  }
+
+  const origSave = playerStore.save;
+  playerStore.save = function (data) {
+    const saved = origSave(data);
+    scheduleAutoCloudSync();
+    return saved;
+  };
+
+  document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState === "hidden" && window.FirebaseSync && window.FirebaseSync.getCurrentUser()) {
+      window.FirebaseSync.syncSaveData(playerStore.load()).catch(function () {});
+    }
+  });
+
+  if (window.FirebaseSync && window.FirebaseSync.onAuthReady) {
+    window.FirebaseSync.onAuthReady(async function () {
+      const res = await window.FirebaseSync.syncSaveData(playerStore.load());
+      if (res.ok && res.action === "downloaded") {
+        currentPlayer = playerStore.save(res.data);
+        renderPlayerBar();
+      }
     });
   }
 
