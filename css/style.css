@@ -1041,21 +1041,40 @@ body::after {
 
   .menu-nav {
     grid-column: 1 / -1;
-    grid-row: 2;
-    max-width: 820px;
+    grid-row: 3;
     width: 100%;
-    margin: auto;
+    max-width: 1080px;
+    margin: 0 auto;
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .menu-btn--primary {
+    width: auto;
+    min-width: 180px;
+    min-height: 64px;
+    padding: 0 22px;
+    flex-shrink: 0;
   }
 
   .menu-grid {
-    grid-template-columns: repeat(3, 1fr);
-    gap: 14px;
+    flex: 1;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 10px;
+  }
+
+  .menu-btn--secondary {
+    min-height: 64px;
+    padding: 8px 6px;
+    font-size: 0.9rem;
   }
 
   .status-box {
     grid-column: 1 / -1;
-    grid-row: 3;
-    max-width: 820px;
+    grid-row: 2;
+    align-self: end;
+    max-width: 520px;
     width: 100%;
     margin: 0 auto;
   }
@@ -1064,11 +1083,51 @@ body::after {
     grid-column: 1 / -1;
     grid-row: 4;
   }
-
-  .taiwan-map {
-    height: 440px;
-  }
 }
+
+/* =========================================
+   Pikmin Bloom 風格：全螢幕地圖底層 + 懸浮 HUD
+   ========================================= */
+.bg-map {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  z-index: 0;
+}
+
+.game-shell {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.player-bar,
+.title-area,
+.menu-nav,
+.status-box,
+.footer-info {
+  pointer-events: auto;
+}
+
+.player-bar,
+.status-box {
+  background: rgba(255, 255, 255, 0.88) !important;
+  backdrop-filter: blur(8px);
+  box-shadow: 0 6px 20px rgba(46, 74, 56, 0.14);
+}
+
+.title-area {
+  background: rgba(255, 255, 255, 0.82);
+  backdrop-filter: blur(8px);
+  padding: 10px 16px;
+  border-radius: 18px;
+  border: 1.5px solid rgba(134, 189, 146, 0.35);
+}
+
 
 
 

@@ -971,13 +971,13 @@
     return layer;
   }
 
-  function openMapModal() {
+  function initBackgroundMap() {
     currentPlayer = playerStore.load();
-    mapCountySelect.value = currentPlayer.currentCounty;
-    mapModal.hidden = false;
+    const county = currentPlayer.currentCounty;
+    if (mapCountySelect) mapCountySelect.value = county;
 
     if (!maplibreMap && window.maplibregl) {
-      const coords = window.MapData.COUNTY_COORDS[mapCountySelect.value] || [25.0330, 121.5654];
+      const coords = window.MapData.COUNTY_COORDS[county] || [25.0330, 121.5654];
       maplibreMap = new window.maplibregl.Map({
         container: "taiwan-map",
         style: "https://tiles.openfreemap.org/styles/liberty",
@@ -996,8 +996,18 @@
 
     window.setTimeout(function () {
       if (maplibreMap) maplibreMap.resize();
-      renderMapMarkers(mapCountySelect.value);
-    }, 80);
+      renderMapMarkers(county);
+    }, 100);
+  }
+
+  function openMapModal() {
+    if (startExploreBtn && !isExploring) {
+      startExploreBtn.click();
+    } else if (stopExploreBtn && isExploring) {
+      stopExploreBtn.click();
+    } else {
+      mapModal.hidden = false;
+    }
   }
 
   function closeMapModal() {
@@ -1832,6 +1842,16 @@
     profileModal.hidden = true;
   }
 
+  const playerBarEl = document.querySelector(".player-bar");
+  if (playerBarEl) {
+    playerBarEl.style.cursor = "pointer";
+    playerBarEl.title = "點擊查看個人檔案";
+    playerBarEl.addEventListener("click", function (e) {
+      if (e.target && e.target.id === "test-add-steps-btn") return;
+      openProfileModal();
+    });
+  }
+
   if (closeProfileBtn) closeProfileBtn.addEventListener("click", closeProfileModal);
   if (profileModal) {
     profileModal.addEventListener("click", function (e) {
@@ -1892,5 +1912,6 @@
   // 啟動初始化
   initCountyOptions();
   renderPlayerBar();
+  initBackgroundMap();
 })();
 
