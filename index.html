@@ -288,34 +288,6 @@
     </div>
   </div>
 
-  <!-- 地圖彈窗（Leaflet 臺灣真實地圖） -->
-  <div id="map-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="map-modal-title" hidden>
-    <div class="modal-card modal-card--wide">
-      <div class="modal-header">
-        <h2 id="map-modal-title" class="modal-title">🗺️ 臺灣生態探索地圖</h2>
-        <button type="button" id="close-map-btn" class="modal-close-btn" aria-label="關閉地圖">✕</button>
-      </div>
-
-      <div class="pokedex-toolbar">
-        <select id="map-county-select" class="form-select" aria-label="移動到指定縣市"></select>
-        <div class="pokedex-progress" id="map-info-bar">目前位置：臺北市（附近玩家：8 / 10 位）</div>
-      </div>
-
-      <div id="taiwan-map" class="taiwan-map" aria-label="臺灣地圖"></div>
-      <div class="quest-card__desc">圖例：📍 縣市中心 · 🌳 安全果樹點 · 🧑 附近玩家（最多 10 位）</div>
-
-      <!-- GPS 探索控制列 -->
-      <div class="explore-panel">
-        <div id="explore-stats" class="pokedex-progress">探索狀態：尚未開始（0 公尺 · 0 秒）</div>
-        <div class="pet-actions">
-          <button type="button" id="start-explore-btn" class="action-btn action-btn--save">🧭 開始探索</button>
-          <button type="button" id="stop-explore-btn" class="action-btn action-btn--danger" disabled>⏹️ 結束並結算</button>
-        </div>
-        <button type="button" id="sim-walk-btn" class="action-btn action-btn--soft" disabled>🚶 測試用：模擬步行 +150m</button>
-      </div>
-    </div>
-  </div>
-
   <!-- 領取獎勵獲得畫面彈窗 -->
   <div id="reward-popup" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="reward-popup-title" hidden>
     <div class="modal-card reward-card">

@@ -1096,6 +1096,11 @@ body::after {
   z-index: 0;
 }
 
+/* 類虛擬夢幻地圖濾鏡（類似 Pikmin Bloom 柔和草綠質感） */
+.bg-map .maplibregl-canvas {
+  filter: saturate(1.25) hue-rotate(-14deg) brightness(1.04) contrast(0.92);
+}
+
 .game-shell {
   background: transparent !important;
   border: none !important;

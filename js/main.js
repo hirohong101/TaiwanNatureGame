@@ -997,6 +997,21 @@
     window.setTimeout(function () {
       if (maplibreMap) maplibreMap.resize();
       renderMapMarkers(county);
+
+      if (navigator.geolocation && maplibreMap) {
+        navigator.geolocation.getCurrentPosition(
+          function (pos) {
+            const lng = pos.coords.longitude;
+            const lat = pos.coords.latitude;
+            maplibreMap.flyTo({ center: [lng, lat], zoom: 16.5, pitch: 50 });
+            if (playerMarker) {
+              playerMarker.setLngLat([lng, lat]);
+            }
+          },
+          function () {},
+          { enableHighAccuracy: true, timeout: 6000 }
+        );
+      }
     }, 100);
   }
 
