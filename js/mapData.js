@@ -73,12 +73,18 @@ window.MapData = (function () {
   /**
    * 產生某縣市的污染 Boss（依規則：300m 內可進入、最多 20 人、最多 100 隻寵物）
    */
-  function getSampleBosses(county) {
+  function getSampleBosses(county, countyIndex) {
     const center = COUNTY_COORDS[county] || COUNTY_COORDS["臺北市"];
+    const types = (window.GameConfig && window.GameConfig.bossConfig && window.GameConfig.bossConfig.types) || [
+      "塑膠污染", "海洋垃圾", "水污染", "空氣污染", "土壤污染", "外來入侵與生態失衡"
+    ];
+    const idx = typeof countyIndex === "number" ? countyIndex : Object.keys(COUNTY_COORDS).indexOf(county);
+    const bossType = types[(idx >= 0 ? idx : 0) % types.length];
     return [
       {
         id: "boss_" + county + "_1",
-        name: "塑膠污染怪",
+        county: county,
+        name: county + "・" + bossType + "怪",
         emoji: "👾",
         hp: 5000,
         maxHp: 5000,
@@ -91,11 +97,35 @@ window.MapData = (function () {
     ];
   }
 
+  /**
+   * 一次取得全臺灣 22 縣市的全部遊戲點位（安全果樹、野生動物、污染 Boss）
+   */
+  function getAllTaiwanPoints() {
+    const trees = [];
+    const wildlife = [];
+    const bosses = [];
+
+    Object.keys(COUNTY_COORDS).forEach(function (county, idx) {
+      getSampleFruitTrees(county).forEach(function (t) {
+        trees.push(Object.assign({ county: county }, t));
+      });
+      getSampleWildlife(county).forEach(function (w) {
+        wildlife.push(Object.assign({ county: county }, w));
+      });
+      getSampleBosses(county, idx).forEach(function (b) {
+        bosses.push(b);
+      });
+    });
+
+    return { trees: trees, wildlife: wildlife, bosses: bosses };
+  }
+
   return {
     COUNTY_COORDS: COUNTY_COORDS,
     getSampleFruitTrees: getSampleFruitTrees,
     getSampleNearbyPlayers: getSampleNearbyPlayers,
     getSampleWildlife: getSampleWildlife,
-    getSampleBosses: getSampleBosses
+    getSampleBosses: getSampleBosses,
+    getAllTaiwanPoints: getAllTaiwanPoints
   };
 })();

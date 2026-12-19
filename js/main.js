@@ -820,7 +820,7 @@
     }
 
     const coords = window.MapData.COUNTY_COORDS[county] || [25.0330, 121.5654];
-    maplibreMap.flyTo({ center: [coords[1], coords[0]], zoom: 13 });
+    maplibreMap.flyTo({ center: [coords[1], coords[0]], zoom: 13, pitch: 0 });
 
     if (playerMarker) {
       playerMarker.setLngLat([coords[1], coords[0]]);
@@ -832,13 +832,15 @@
 
     clearObjectMarkers();
 
-    const addObjMarker = function (lng, lat, emoji, infoText) {
+    const addObjMarker = function (lng, lat, emoji, titleText, detailText, extraClass) {
       const el = document.createElement("button");
       el.type = "button";
-      el.className = "maplibre-obj-pin";
+      el.className = "maplibre-obj-pin" + (extraClass ? " " + extraClass : "");
       el.textContent = emoji;
+      el.title = titleText;
       el.addEventListener("click", function () {
-        if (mapInfoBar) mapInfoBar.textContent = infoText;
+        if (window.SoundFX) window.SoundFX.playClick();
+        setStatus(titleText, detailText);
       });
       const marker = new window.maplibregl.Marker({ element: el })
         .setLngLat([lng, lat])
@@ -846,23 +848,37 @@
       objectMarkers.push(marker);
     };
 
-    const trees = window.MapData.getSampleFruitTrees(county);
-    trees.forEach(function (t) {
-      addObjMarker(t.lng, t.lat, "🌳", "🌳 " + t.name + "（50m 內可採集 " + t.fruit + "）");
+    // 一次將全臺灣 22 縣市的全部遊戲點位都排在地圖上
+    const allPoints = window.MapData.getAllTaiwanPoints();
+
+    allPoints.trees.forEach(function (t) {
+      addObjMarker(
+        t.lng,
+        t.lat,
+        "🌳",
+        "🌳 " + t.name,
+        "距離 50 公尺內可採集 " + t.fruit + "（所屬：" + t.county + "）"
+      );
     });
 
-    const wildlife = window.MapData.getSampleWildlife(county);
-    wildlife.forEach(function (w) {
-      addObjMarker(w.lng, w.lat, w.emoji, w.emoji + " 野生動物：" + w.name);
+    allPoints.wildlife.forEach(function (w) {
+      addObjMarker(
+        w.lng,
+        w.lat,
+        w.emoji,
+        w.emoji + " " + w.name,
+        w.county + "代表野生動物，探索時有機會遇見並收錄圖鑑！"
+      );
     });
 
-    const bosses = window.MapData.getSampleBosses(county);
-    bosses.forEach(function (b) {
+    allPoints.bosses.forEach(function (b) {
       const el = document.createElement("button");
       el.type = "button";
-      el.className = "maplibre-obj-pin";
+      el.className = "maplibre-obj-pin fallback-obj--boss";
       el.textContent = b.emoji;
+      el.title = b.name;
       el.addEventListener("click", function () {
+        activeBoss = b;
         openBossModal();
       });
       const marker = new window.maplibregl.Marker({ element: el })
@@ -871,10 +887,11 @@
       objectMarkers.push(marker);
     });
 
-    if (mapInfoBar) {
-      mapInfoBar.textContent =
-        "📍 " + county + "｜🌳 樹木 " + trees.length + " · 🐾 動物 " + wildlife.length + " · 👾 Boss " + bosses.length;
-    }
+    setStatus(
+      "全臺 22 縣市點位已載入",
+      "目前聚焦 " + county + "｜全臺共 " + allPoints.trees.length + " 棵果樹、" +
+        allPoints.wildlife.length + " 隻動物、" + allPoints.bosses.length + " 隻 Boss（縮小地圖即可看全臺！）"
+    );
   }
 
   function create3DNatureLayer(lng, lat) {
@@ -1063,9 +1080,8 @@
         if (idLow.includes("water") || srcLow.includes("water")) {
           safePaint(id, "fill-color", "#8ee0f7");
         } else if (idLow.includes("building") || srcLow.includes("building")) {
-          safePaint(id, "fill-color", "#f4f9ee");
-          safePaint(id, "fill-outline-color", "#d3e5c7");
-          safePaint(id, "fill-opacity", 0.82);
+          // 隱藏建築物，只保留乾淨的平面草地與道路
+          safeLayout(id, "visibility", "none");
         } else if (
           idLow.includes("park") || idLow.includes("grass") || idLow.includes("wood") ||
           idLow.includes("forest") || idLow.includes("meadow") || idLow.includes("green") ||
@@ -1076,14 +1092,14 @@
         } else {
           // 其他都市灰地改成透明草皮，讓底層草皮紋理自然透出來
           safePaint(id, "fill-color", "#b7e699");
-          safePaint(id, "fill-opacity", 0.2);
+          safePaint(id, "fill-opacity", 0.15);
         }
         return;
       }
 
       if (type === "fill-extrusion") {
-        safePaint(id, "fill-extrusion-color", "#f4f9ee");
-        safePaint(id, "fill-extrusion-opacity", 0.72);
+        // 關閉所有 3D 建築，保持純平面草地與道路
+        safeLayout(id, "visibility", "none");
         return;
       }
 
@@ -1133,16 +1149,14 @@
         container: "taiwan-map",
         style: "https://tiles.openfreemap.org/styles/liberty",
         center: [coords[1], coords[0]],
-        zoom: 16,
-        pitch: 45
+        zoom: 13,
+        pitch: 0,
+        maxPitch: 0,
+        pitchWithRotate: false
       });
-      maplibreMap.addControl(new window.maplibregl.NavigationControl(), "top-right");
+      maplibreMap.addControl(new window.maplibregl.NavigationControl({ showCompass: false }), "top-right");
       maplibreMap.on("style.load", function () {
         applyPikminGrassTheme(maplibreMap);
-        const layer = create3DNatureLayer(coords[1], coords[0]);
-        if (layer && !maplibreMap.getLayer("threejs-nature-layer")) {
-          maplibreMap.addLayer(layer);
-        }
       });
     }
 
@@ -1155,7 +1169,7 @@
           function (pos) {
             const lng = pos.coords.longitude;
             const lat = pos.coords.latitude;
-            maplibreMap.flyTo({ center: [lng, lat], zoom: 16.5, pitch: 50 });
+            maplibreMap.flyTo({ center: [lng, lat], zoom: 14, pitch: 0 });
             if (playerMarker) {
               playerMarker.setLngLat([lng, lat]);
             }
@@ -1168,17 +1182,11 @@
   }
 
   function openMapModal() {
-    if (startExploreBtn && !isExploring) {
-      startExploreBtn.click();
-    } else if (stopExploreBtn && isExploring) {
-      stopExploreBtn.click();
-    } else {
-      mapModal.hidden = false;
-    }
+    toggleMainExplore();
   }
 
   function closeMapModal() {
-    mapModal.hidden = true;
+    if (mapModal) mapModal.hidden = true;
   }
 
   // 5. 綁定主選單按鈕
@@ -1258,6 +1266,7 @@
       });
 
       renderPlayerBar();
+      renderMapMarkers(currentPlayer.currentCounty);
       closeSettingsModal();
       setStatus(
         "已儲存本機玩家資料",
@@ -1575,28 +1584,30 @@
   }
 
   function updateExploreStatsUI() {
-    if (!exploreStatsEl) return;
-    if (!isExploring) {
-      exploreStatsEl.textContent = "探索狀態：尚未開始（0 公尺 · 0 秒）";
-      return;
+    const sec = isExploring ? Math.floor((Date.now() - exploreStartTime) / 1000) : 0;
+    if (exploreStatsEl) {
+      exploreStatsEl.textContent = isExploring
+        ? "探索中：" + Math.round(exploreDistanceM) + " 公尺 · " + sec + " 秒"
+        : "探索狀態：尚未開始（0 公尺 · 0 秒）";
     }
-    const sec = Math.floor((Date.now() - exploreStartTime) / 1000);
-    exploreStatsEl.textContent =
-      "探索中：" + Math.round(exploreDistanceM) + " 公尺 · " + sec + " 秒";
+    if (isExploring) {
+      setStatus(
+        "🧭 探索進行中...",
+        "已移動 " + Math.round(exploreDistanceM) + " 公尺 · 經過 " + sec + " 秒（再按一次下方按鈕結束結算）"
+      );
+    }
   }
 
-  if (startExploreBtn) {
-    startExploreBtn.addEventListener("click", function () {
-      if (isExploring) return;
+  function toggleMainExplore() {
+    const mainExploreBtn = document.querySelector('[data-menu-key="explore"]');
+    const labelEl = mainExploreBtn ? mainExploreBtn.querySelector(".btn-label") : null;
+
+    if (!isExploring) {
       isExploring = true;
       exploreStartTime = Date.now();
       exploreDistanceM = 0;
       lastGpsPos = null;
-
-      startExploreBtn.disabled = true;
-      stopExploreBtn.disabled = false;
-      simWalkBtn.disabled = false;
-
+      if (labelEl) labelEl.textContent = "結束並結算";
       updateExploreStatsUI();
       exploreTimerId = window.setInterval(updateExploreStatsUI, 1000);
 
@@ -1610,72 +1621,58 @@
               if (d >= 3 && d <= 200) exploreDistanceM += d;
             }
             lastGpsPos = { lat: lat, lng: lng };
+            if (playerMarker) playerMarker.setLngLat([lng, lat]);
             updateExploreStatsUI();
           },
           function () {},
           { enableHighAccuracy: true, maximumAge: 5000 }
         );
       }
+      return;
+    }
+
+    // 結束探索並結算
+    isExploring = false;
+    if (exploreTimerId) window.clearInterval(exploreTimerId);
+    if (gpsWatchId !== null && navigator.geolocation) {
+      navigator.geolocation.clearWatch(gpsWatchId);
+    }
+    gpsWatchId = null;
+    if (labelEl) labelEl.textContent = config.menuItems.explore.label;
+
+    const durationSec = Math.max(1, Math.floor((Date.now() - exploreStartTime) / 1000));
+    const county = currentPlayer.currentCounty;
+    const expCfg = config.explorationConfig || { expPer100m: 10, expPerMinute: 5, firstDiscoveryExp: 30 };
+
+    const rawDistExp = Math.floor(exploreDistanceM / 100) * expCfg.expPer100m;
+    const distExp = rawDistExp > 100 ? 100 + Math.floor((rawDistExp - 100) * 0.5) : rawDistExp;
+    const timeExp = Math.floor(durationSec / 60) * expCfg.expPerMinute;
+
+    const picked = rollSpeciesByCounty(county);
+    const foods = config.foods || [];
+    const foodPick = foods.length ? foods[Math.floor(Math.random() * foods.length)] : null;
+    const isFirst = picked && !playerStore.load().discoveredSpecies.includes(picked.id);
+    const totalExp = distExp + timeExp + (isFirst ? expCfg.firstDiscoveryExp : 5);
+
+    const res = playerStore.recordExploration({
+      county: county,
+      distanceMeters: Math.round(exploreDistanceM),
+      durationSeconds: durationSec,
+      discoveredSpeciesId: picked ? picked.id : null,
+      collectedFoodId: foodPick ? foodPick.id : null,
+      expGained: totalExp
     });
-  }
 
-  if (simWalkBtn) {
-    simWalkBtn.addEventListener("click", function () {
-      if (!isExploring) return;
-      exploreDistanceM += 150;
-      updateExploreStatsUI();
-    });
-  }
+    currentPlayer = res.player;
+    renderPlayerBar();
+    setStatus("探索已結算", "本次距離 " + Math.round(exploreDistanceM) + " 公尺 · 獲得 " + totalExp + " EXP。");
 
-  if (stopExploreBtn) {
-    stopExploreBtn.addEventListener("click", function () {
-      if (!isExploring) return;
-      isExploring = false;
-      if (exploreTimerId) window.clearInterval(exploreTimerId);
-      if (gpsWatchId !== null && navigator.geolocation) {
-        navigator.geolocation.clearWatch(gpsWatchId);
-      }
-      gpsWatchId = null;
-
-      startExploreBtn.disabled = false;
-      stopExploreBtn.disabled = true;
-      simWalkBtn.disabled = true;
-
-      const durationSec = Math.max(1, Math.floor((Date.now() - exploreStartTime) / 1000));
-      const county = mapCountySelect.value || currentPlayer.currentCounty;
-      const expCfg = config.explorationConfig || { expPer100m: 10, expPerMinute: 5, firstDiscoveryExp: 30 };
-
-      // 依距離與時間計算基礎 EXP（採遞減收益）
-      const rawDistExp = Math.floor(exploreDistanceM / 100) * expCfg.expPer100m;
-      const distExp = rawDistExp > 100 ? 100 + Math.floor((rawDistExp - 100) * 0.5) : rawDistExp;
-      const timeExp = Math.floor(durationSec / 60) * expCfg.expPerMinute;
-
-      const picked = rollSpeciesByCounty(county);
-      const foods = config.foods || [];
-      const foodPick = foods.length ? foods[Math.floor(Math.random() * foods.length)] : null;
-      const isFirst = picked && !playerStore.load().discoveredSpecies.includes(picked.id);
-      const totalExp = distExp + timeExp + (isFirst ? expCfg.firstDiscoveryExp : 5);
-
-      const res = playerStore.recordExploration({
-        county: county,
-        distanceMeters: Math.round(exploreDistanceM),
-        durationSeconds: durationSec,
-        discoveredSpeciesId: picked ? picked.id : null,
-        collectedFoodId: foodPick ? foodPick.id : null,
-        expGained: totalExp
-      });
-
-      currentPlayer = res.player;
-      renderPlayerBar();
-      updateExploreStatsUI();
-
-      showRewardPopup(
-        "探索結算完成！",
-        "距離 " + Math.round(exploreDistanceM) + " 公尺 · 獲得 " + totalExp + " EXP" +
-          (picked ? " · 遇見「" + picked.name + "」" : "") +
-          (foodPick ? " · 採集 " + foodPick.emoji + foodPick.name : "")
-      );
-    });
+    showRewardPopup(
+      "探索結算完成！",
+      "距離 " + Math.round(exploreDistanceM) + " 公尺 · 獲得 " + totalExp + " EXP" +
+        (picked ? " · 遇見「" + picked.name + "」" : "") +
+        (foodPick ? " · 採集 " + foodPick.emoji + foodPick.name : "")
+    );
   }
 
   if (testAddStepsBtn) {
