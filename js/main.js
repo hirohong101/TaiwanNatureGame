@@ -127,6 +127,7 @@
   const bossHpTextEl = document.getElementById("boss-hp-text");
   const bossEntryInfoEl = document.getElementById("boss-entry-info");
   const bossPetsGrid = document.getElementById("boss-pets-grid");
+  const bossInviteBypassBtn = document.getElementById("boss-invite-bypass-btn");
   const attackBossBtn = document.getElementById("attack-boss-btn");
   const bossResultMsg = document.getElementById("boss-result-msg");
 
@@ -851,7 +852,7 @@
       objectMarkers.push(marker);
     };
 
-    // 野生動物與污染 Boss 點位（固定大樹已改由全臺 48,933 棵分格圖層動態載入）
+    // 野生動物點位（固定大樹 48,933 棵與污染 Boss 9,128 處由 GPU 圖層動態載入）
     const allPoints = window.MapData.getAllTaiwanPoints();
 
     allPoints.wildlife.forEach(function (w) {
@@ -864,26 +865,12 @@
       );
     });
 
-    allPoints.bosses.forEach(function (b) {
-      const el = document.createElement("button");
-      el.type = "button";
-      el.className = "maplibre-obj-pin fallback-obj--boss";
-      el.textContent = b.emoji;
-      el.title = b.name;
-      el.addEventListener("click", function () {
-        activeBoss = b;
-        openBossModal();
-      });
-      const marker = new window.maplibregl.Marker({ element: el })
-        .setLngLat([b.lng, b.lat])
-        .addTo(maplibreMap);
-      objectMarkers.push(marker);
-    });
-
     const totalTrees = window.TreeGridLoader ? window.TreeGridLoader.getTotalTreeCount() : 0;
+    const totalBosses = window.BossManager ? window.BossManager.getTotalSpotCount() : 0;
     setStatus(
-      "全臺固定大樹已就緒",
-      "目前聚焦 " + county + "｜全臺共 " + totalTrees.toLocaleString() + " 棵固定安全大樹（滑動或縮放地圖自動載入，50m 內可點擊採集！）"
+      "全臺大樹與污染怪已就緒",
+      "目前聚焦 " + county + "｜🌳 " + totalTrees.toLocaleString() + " 棵固定大樹 · 👾 " +
+        totalBosses.toLocaleString() + " 處污染怪地點（50m 採樹、300m 淨化 Boss！）"
     );
   }
 
@@ -1234,6 +1221,96 @@
     refreshVisibleTrees();
   }
 
+  let refreshVisibleBossesFn = null;
+
+  function setupFixedBossesLayer(map) {
+    if (!map || !window.BossManager) return;
+
+    const refreshVisibleBosses = function () {
+      const src = map.getSource("fixed-bosses-source");
+      if (!src) return;
+      const geojson = window.BossManager.getGeoJsonForBounds(map.getBounds(), 600);
+      src.setData(geojson);
+    };
+    refreshVisibleBossesFn = refreshVisibleBosses;
+
+    if (!map.getSource("fixed-bosses-source")) {
+      map.addSource("fixed-bosses-source", {
+        type: "geojson",
+        data: { type: "FeatureCollection", features: [] }
+      });
+
+      // 外圈柔光，讓污染怪與綠色大樹一眼就能區分
+      map.addLayer({
+        id: "fixed-bosses-halo",
+        type: "circle",
+        source: "fixed-bosses-source",
+        paint: {
+          "circle-radius": ["interpolate", ["linear"], ["zoom"], 9, 6, 13, 12, 16, 18],
+          "circle-color": ["get", "color"],
+          "circle-opacity": 0.25
+        }
+      });
+
+      map.addLayer({
+        id: "fixed-bosses-circle",
+        type: "circle",
+        source: "fixed-bosses-source",
+        paint: {
+          "circle-radius": ["interpolate", ["linear"], ["zoom"], 9, 4, 13, 8, 16, 12],
+          "circle-color": ["get", "color"],
+          "circle-stroke-color": "#ffffff",
+          "circle-stroke-width": 2.2,
+          "circle-opacity": 0.96
+        }
+      });
+
+      map.addLayer({
+        id: "fixed-bosses-label",
+        type: "symbol",
+        source: "fixed-bosses-source",
+        minzoom: 13.5,
+        layout: {
+          "text-field": ["concat", ["get", "emoji"], " ", ["get", "name"], " Lv.", ["to-string", ["get", "level"]], "\n", ["get", "spotName"]],
+          "text-size": 12,
+          "text-offset": [0, 1.45],
+          "text-anchor": "top",
+          "text-optional": true
+        },
+        paint: {
+          "text-color": "#6b1d3a",
+          "text-halo-color": "rgba(255,255,255,0.96)",
+          "text-halo-width": 1.8
+        }
+      });
+
+      const handleBossClick = function (e) {
+        if (!e.features || !e.features.length) return;
+        const feat = e.features[0];
+        const props = feat.properties || {};
+        const coords = feat.geometry && feat.geometry.coordinates;
+        if (!coords) return;
+
+        const bossObj = window.BossManager.getOrCreateBoss(props.id, props.spotName, coords[1], coords[0]);
+        if (!bossObj) {
+          refreshVisibleBosses();
+          return;
+        }
+        activeBoss = bossObj;
+        bossInvitedRemote = false;
+        openBossModal();
+      };
+
+      map.on("click", "fixed-bosses-circle", handleBossClick);
+      map.on("click", "fixed-bosses-label", handleBossClick);
+      map.on("mouseenter", "fixed-bosses-circle", function () { map.getCanvas().style.cursor = "pointer"; });
+      map.on("mouseleave", "fixed-bosses-circle", function () { map.getCanvas().style.cursor = ""; });
+    }
+
+    map.on("moveend", refreshVisibleBosses);
+    refreshVisibleBosses();
+  }
+
   function initBackgroundMap() {
     currentPlayer = playerStore.load();
     const county = currentPlayer.currentCounty;
@@ -1255,6 +1332,7 @@
       maplibreMap.on("style.load", function () {
         applyPikminGrassTheme(maplibreMap);
         setupFixedTreesLayer(maplibreMap);
+        setupFixedBossesLayer(maplibreMap);
       });
     }
 
@@ -1825,8 +1903,30 @@
   }
 
   // 13. 好友與多人 Boss 生態淨化系統
-  let activeBoss = { name: "塑膠污染怪", emoji: "👾", hp: 5000, maxHp: 5000, players: 3, maxPlayers: 20 };
+  let activeBoss = {
+    id: "boss_default",
+    spotName: "臺北公共廣場",
+    lat: 25.0330,
+    lng: 121.5654,
+    name: "塑膠污染怪",
+    emoji: "🧴",
+    level: 1,
+    hp: 3000,
+    maxHp: 3000,
+    players: 3,
+    maxPlayers: 20
+  };
   let selectedBossPetIds = [];
+  let bossInvitedRemote = false;
+
+  function getActiveBossDistanceM() {
+    if (!activeBoss || typeof activeBoss.lat !== "number" || typeof activeBoss.lng !== "number") {
+      return 0;
+    }
+    return Math.round(
+      calcDistanceMeters(currentPlayerPos.lat, currentPlayerPos.lng, activeBoss.lat, activeBoss.lng)
+    );
+  }
 
   function renderFriendsModal() {
     currentPlayer = playerStore.load();
@@ -1860,13 +1960,34 @@
 
   function renderBossModal() {
     currentPlayer = playerStore.ensureDailyReset();
-    bossNameEl.textContent = activeBoss.emoji + " " + activeBoss.name;
+    const distM = getActiveBossDistanceM();
+    const canEnter = distM <= 300 || bossInvitedRemote;
+
+    const spotLabel = activeBoss.spotName ? " · " + activeBoss.spotName : "";
+    const lvlLabel = activeBoss.level ? " Lv." + activeBoss.level : "";
+    bossNameEl.textContent = activeBoss.emoji + " " + activeBoss.name + lvlLabel + spotLabel;
     bossPlayersCountEl.textContent = activeBoss.players + " / " + activeBoss.maxPlayers + " 人";
     const hpPct = Math.max(0, Math.round((activeBoss.hp / activeBoss.maxHp) * 100));
     bossHpFillEl.style.width = hpPct + "%";
-    bossHpTextEl.textContent = "HP：" + activeBoss.hp + " / " + activeBoss.maxHp + "（已選 " + selectedBossPetIds.length + " / 5 隻）";
+
+    const distNote = bossInvitedRemote
+      ? "好友邀請（不受 300m 限制）"
+      : distM <= 300
+        ? "距離 " + distM + " 公尺（可進入）"
+        : "距離 " + distM + " 公尺（需 300m 內或由好友邀請）";
+
+    bossHpTextEl.textContent =
+      "HP：" + activeBoss.hp + " / " + activeBoss.maxHp + "｜" + distNote +
+      "（已選 " + selectedBossPetIds.length + " / 5 隻）";
     bossEntryInfoEl.textContent =
       "今日免費次數：" + (currentPlayer.dailyBossFreeLeft || 0) + " / 3 · 淨化券：" + (currentPlayer.purifyTickets || 0);
+
+    if (bossInviteBypassBtn) {
+      bossInviteBypassBtn.hidden = canEnter;
+    }
+    if (attackBossBtn) {
+      attackBossBtn.disabled = !canEnter;
+    }
 
     bossPetsGrid.innerHTML = "";
     currentPlayer.pets.forEach(function (pet) {
@@ -1921,8 +2042,21 @@
     });
   }
 
+  if (bossInviteBypassBtn) {
+    bossInviteBypassBtn.addEventListener("click", function () {
+      bossInvitedRemote = true;
+      bossResultMsg.textContent = "📨 已透過好友邀請加入，不受 300 公尺距離限制！";
+      renderBossModal();
+    });
+  }
+
   if (attackBossBtn) {
     attackBossBtn.addEventListener("click", function () {
+      const distM = getActiveBossDistanceM();
+      if (distM > 300 && !bossInvitedRemote) {
+        bossResultMsg.textContent = "需靠近 300 公尺內或透過好友邀請才能參與淨化！";
+        return;
+      }
       if (selectedBossPetIds.length === 0) {
         bossResultMsg.textContent = "請先選擇至少 1 隻寵物出戰（最多 5 隻）！";
         return;
@@ -1934,21 +2068,42 @@
       }
 
       const dmg = selectedBossPetIds.length * 1200;
-      activeBoss.hp = Math.max(0, activeBoss.hp - dmg);
+      const dmgRes = window.BossManager
+        ? window.BossManager.applyDamage(activeBoss, dmg)
+        : { boss: Object.assign({}, activeBoss, { hp: Math.max(0, activeBoss.hp - dmg) }), defeated: activeBoss.hp - dmg <= 0 };
+
+      activeBoss = dmgRes.boss;
       currentPlayer = entry.player;
 
-      if (activeBoss.hp === 0) {
-        const rewardCoins = 80;
+      if (dmgRes.defeated) {
+        // Boss 獨立隨機獎勵：自然幣 + Boss 專屬果實袋（隨機食物 +3）+ 隨機培養材料
+        const rewardCoins = 60 + Math.floor(Math.random() * 61);
+        const foodsCfg = config.foods || [{ id: "fruit", name: "野果", emoji: "🍎" }];
+        const fruitBag = foodsCfg[Math.floor(Math.random() * foodsCfg.length)];
+        const matsCfg = config.materials || [{ id: "essence", name: "自然精華", emoji: "✨" }];
+        const matPick = matsCfg[Math.floor(Math.random() * matsCfg.length)];
+
         currentPlayer.natureCoins = (currentPlayer.natureCoins || 0) + rewardCoins;
+        currentPlayer.foods = Object.assign({}, currentPlayer.foods || {});
+        currentPlayer.foods[fruitBag.id] = (currentPlayer.foods[fruitBag.id] || 0) + 3;
+        currentPlayer.materials = Object.assign({}, currentPlayer.materials || {});
+        currentPlayer.materials[matPick.id] = (currentPlayer.materials[matPick.id] || 0) + 1;
         currentPlayer = playerStore.save(currentPlayer);
+
         renderPlayerBar();
-        showRewardPopup("Boss 淨化完成！", "獲得 🍃 自然幣 +" + rewardCoins + "（新 Boss 將於 30 分鐘後生成）");
-        activeBoss.hp = activeBoss.maxHp;
+        if (typeof refreshVisibleBossesFn === "function") refreshVisibleBossesFn();
+        closeBossModal();
+
+        // 依計畫書第 10 節：不顯示重生倒數、不推送生成通知
+        showRewardPopup(
+          "Boss 淨化完成！",
+          "獲得 🍃 自然幣 +" + rewardCoins + " · Boss 果實袋（" + fruitBag.emoji + fruitBag.name + " ×3）· " + matPick.emoji + matPick.name + " ×1"
+        );
       } else {
         bossResultMsg.textContent = "成功淨化 " + dmg + " 點污染！Boss 剩餘 HP " + activeBoss.hp + "。";
+        selectedBossPetIds = [];
+        renderBossModal();
       }
-      selectedBossPetIds = [];
-      renderBossModal();
     });
   }
 
