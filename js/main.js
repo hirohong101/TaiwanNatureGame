@@ -971,6 +971,157 @@
     return layer;
   }
 
+  function createGrassTurfPattern() {
+    const size = 64;
+    const canvas = document.createElement("canvas");
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext("2d");
+
+    // 柔和草皮底色
+    ctx.fillStyle = "#b7e699";
+    ctx.fillRect(0, 0, size, size);
+
+    // 隨機柔和草色斑塊（營造草地層次感）
+    const patches = [
+      [8, 10, 18, "#c5eeaa"],
+      [42, 16, 16, "#a6dc83"],
+      [22, 44, 20, "#c3eda7"],
+      [52, 48, 14, "#a2d87f"]
+    ];
+    patches.forEach(function (p) {
+      ctx.fillStyle = p[3];
+      ctx.beginPath();
+      ctx.arc(p[0], p[1], p[2], 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    // 細緻小草葉筆觸
+    ctx.strokeStyle = "#8ccd68";
+    ctx.lineWidth = 1.4;
+    ctx.lineCap = "round";
+    const blades = [
+      [10, 18], [26, 12], [46, 20], [56, 10],
+      [16, 36], [34, 30], [50, 42], [12, 56],
+      [30, 52], [44, 58], [60, 32]
+    ];
+    blades.forEach(function (b) {
+      ctx.beginPath();
+      ctx.moveTo(b[0], b[1]);
+      ctx.lineTo(b[0] - 2, b[1] - 5);
+      ctx.moveTo(b[0], b[1]);
+      ctx.lineTo(b[0] + 2, b[1] - 4);
+      ctx.stroke();
+    });
+
+    // 點綴極淡的小花與幸運草光點
+    ctx.fillStyle = "rgba(255, 250, 210, 0.75)";
+    ctx.beginPath();
+    ctx.arc(20, 22, 1.5, 0, Math.PI * 2);
+    ctx.arc(48, 50, 1.3, 0, Math.PI * 2);
+    ctx.fill();
+
+    return ctx.getImageData(0, 0, size, size);
+  }
+
+  function applyPikminGrassTheme(map) {
+    if (!map) return;
+
+    const safePaint = function (layerId, prop, value) {
+      try {
+        map.setPaintProperty(layerId, prop, value);
+      } catch (e) {}
+    };
+    const safeLayout = function (layerId, prop, value) {
+      try {
+        map.setLayoutProperty(layerId, prop, value);
+      } catch (e) {}
+    };
+
+    try {
+      if (!map.hasImage("pikmin-grass-turf")) {
+        map.addImage("pikmin-grass-turf", createGrassTurfPattern(), { pixelRatio: 1 });
+      }
+    } catch (e) {}
+
+    const style = map.getStyle();
+    if (!style || !Array.isArray(style.layers)) return;
+
+    style.layers.forEach(function (layer) {
+      const id = layer.id || "";
+      const idLow = id.toLowerCase();
+      const srcLow = (layer["source-layer"] || "").toLowerCase();
+      const type = layer.type;
+
+      if (type === "background") {
+        safePaint(id, "background-color", "#b7e699");
+        safePaint(id, "background-pattern", "pikmin-grass-turf");
+        return;
+      }
+
+      if (type === "fill") {
+        if (idLow.includes("water") || srcLow.includes("water")) {
+          safePaint(id, "fill-color", "#8ee0f7");
+        } else if (idLow.includes("building") || srcLow.includes("building")) {
+          safePaint(id, "fill-color", "#f4f9ee");
+          safePaint(id, "fill-outline-color", "#d3e5c7");
+          safePaint(id, "fill-opacity", 0.82);
+        } else if (
+          idLow.includes("park") || idLow.includes("grass") || idLow.includes("wood") ||
+          idLow.includes("forest") || idLow.includes("meadow") || idLow.includes("green") ||
+          idLow.includes("wetland") || srcLow.includes("park")
+        ) {
+          safePaint(id, "fill-color", "#97d875");
+          safePaint(id, "fill-opacity", 0.55);
+        } else {
+          // 其他都市灰地改成透明草皮，讓底層草皮紋理自然透出來
+          safePaint(id, "fill-color", "#b7e699");
+          safePaint(id, "fill-opacity", 0.2);
+        }
+        return;
+      }
+
+      if (type === "fill-extrusion") {
+        safePaint(id, "fill-extrusion-color", "#f4f9ee");
+        safePaint(id, "fill-extrusion-opacity", 0.72);
+        return;
+      }
+
+      if (type === "line") {
+        if (idLow.includes("water") || srcLow.includes("water")) {
+          safePaint(id, "line-color", "#8ee0f7");
+        } else if (idLow.includes("rail")) {
+          safePaint(id, "line-color", "#bdd6b2");
+        } else if (idLow.includes("casing")) {
+          safePaint(id, "line-color", "#9ad17f");
+        } else if (
+          idLow.includes("motorway") || idLow.includes("trunk") || idLow.includes("primary")
+        ) {
+          safePaint(id, "line-color", "#ffe8a6");
+        } else if (
+          idLow.includes("road") || idLow.includes("street") || idLow.includes("highway") ||
+          idLow.includes("path") || idLow.includes("track") || idLow.includes("bridge") ||
+          idLow.includes("tunnel") || idLow.includes("secondary") || idLow.includes("tertiary") ||
+          idLow.includes("minor") || idLow.includes("service") || idLow.includes("link") ||
+          srcLow.includes("transportation")
+        ) {
+          safePaint(id, "line-color", "#fffdf5");
+        }
+        return;
+      }
+
+      if (type === "symbol") {
+        if (idLow.includes("poi") || srcLow.includes("poi")) {
+          safeLayout(id, "visibility", "none");
+        } else {
+          safePaint(id, "text-color", "#2f573c");
+          safePaint(id, "text-halo-color", "rgba(255, 255, 255, 0.92)");
+          safePaint(id, "text-halo-width", 1.5);
+        }
+      }
+    });
+  }
+
   function initBackgroundMap() {
     currentPlayer = playerStore.load();
     const county = currentPlayer.currentCounty;
@@ -987,6 +1138,7 @@
       });
       maplibreMap.addControl(new window.maplibregl.NavigationControl(), "top-right");
       maplibreMap.on("style.load", function () {
+        applyPikminGrassTheme(maplibreMap);
         const layer = create3DNatureLayer(coords[1], coords[0]);
         if (layer && !maplibreMap.getLayer("threejs-nature-layer")) {
           maplibreMap.addLayer(layer);

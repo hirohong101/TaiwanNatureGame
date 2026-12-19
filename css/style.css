@@ -1033,6 +1033,9 @@ body::after {
   .title-area {
     grid-column: 2;
     grid-row: 1;
+    justify-self: end;
+    align-self: start;
+    width: fit-content;
     flex-direction: row;
     justify-content: flex-end;
     text-align: right;
@@ -1086,7 +1089,7 @@ body::after {
 }
 
 /* =========================================
-   Pikmin Bloom 風格：全螢幕地圖底層 + 懸浮 HUD
+   Pikmin Bloom 風格：全螢幕草皮地圖底層 + 懸浮 HUD
    ========================================= */
 .bg-map {
   position: fixed;
@@ -1096,9 +1099,17 @@ body::after {
   z-index: 0;
 }
 
-/* 類虛擬夢幻地圖濾鏡（類似 Pikmin Bloom 柔和草綠質感） */
 .bg-map .maplibregl-canvas {
-  filter: saturate(1.25) hue-rotate(-14deg) brightness(1.04) contrast(0.92);
+  filter: saturate(1.08) brightness(1.02);
+}
+
+.bg-map::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 45%, rgba(255, 255, 255, 0) 58%, rgba(220, 248, 224, 0.32) 100%);
+  z-index: 1;
 }
 
 .game-shell {
