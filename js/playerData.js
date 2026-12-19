@@ -32,6 +32,7 @@ window.PlayerData = (function () {
       equippedTitle: "自然新手",
       soundEnabled: true,
       foods: createDefaultFoods(),
+      collectedTrees: {},
       // 任務與成就進度（步驟 8）
       dailyResetKey: "",
       dailySteps: 0,
@@ -521,6 +522,30 @@ window.PlayerData = (function () {
   }
 
   /**
+   * 採集固定大樹果實（依樹種與季節獨立計算再生時間，不採用每日固定重置）
+   */
+  function collectTreeFruit(treeId, foodId, respawnMs) {
+    const current = load();
+    const map = Object.assign({}, current.collectedTrees || {});
+    const now = Date.now();
+    const readyAt = map[treeId] || 0;
+
+    if (readyAt > now) {
+      return { ok: false, reason: "respawning", remainingMs: readyAt - now, player: current };
+    }
+
+    const foods = Object.assign(createDefaultFoods(), current.foods || {});
+    const fid = foodId || "fruit";
+    foods[fid] = (foods[fid] || 0) + 1;
+    current.foods = foods;
+
+    map[treeId] = now + (respawnMs || 6 * 60 * 60 * 1000);
+    current.collectedTrees = map;
+
+    return { ok: true, player: save(current), nextReadyAt: map[treeId] };
+  }
+
+  /**
    * 重置本機玩家資料為初始狀態（測試用）
    */
   function reset() {
@@ -552,6 +577,7 @@ window.PlayerData = (function () {
     buyShopItem: buyShopItem,
     useWheelTicket: useWheelTicket,
     releasePet: releasePet,
+    collectTreeFruit: collectTreeFruit,
     getAffectionLabel: getAffectionLabel,
     reset: reset
   };

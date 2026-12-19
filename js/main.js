@@ -813,6 +813,8 @@
     });
   }
 
+  let currentPlayerPos = { lat: 25.0330, lng: 121.5654 };
+
   function renderMapMarkers(county) {
     if (!window.maplibregl || !maplibreMap) {
       renderFallbackMap(county);
@@ -820,6 +822,7 @@
     }
 
     const coords = window.MapData.COUNTY_COORDS[county] || [25.0330, 121.5654];
+    currentPlayerPos = { lat: coords[0], lng: coords[1] };
     maplibreMap.flyTo({ center: [coords[1], coords[0]], zoom: 13, pitch: 0 });
 
     if (playerMarker) {
@@ -848,18 +851,8 @@
       objectMarkers.push(marker);
     };
 
-    // 一次將全臺灣 22 縣市的全部遊戲點位都排在地圖上
+    // 野生動物與污染 Boss 點位（固定大樹已改由全臺 48,933 棵分格圖層動態載入）
     const allPoints = window.MapData.getAllTaiwanPoints();
-
-    allPoints.trees.forEach(function (t) {
-      addObjMarker(
-        t.lng,
-        t.lat,
-        "🌳",
-        "🌳 " + t.name,
-        "距離 50 公尺內可採集 " + t.fruit + "（所屬：" + t.county + "）"
-      );
-    });
 
     allPoints.wildlife.forEach(function (w) {
       addObjMarker(
@@ -887,10 +880,10 @@
       objectMarkers.push(marker);
     });
 
+    const totalTrees = window.TreeGridLoader ? window.TreeGridLoader.getTotalTreeCount() : 0;
     setStatus(
-      "全臺 22 縣市點位已載入",
-      "目前聚焦 " + county + "｜全臺共 " + allPoints.trees.length + " 棵果樹、" +
-        allPoints.wildlife.length + " 隻動物、" + allPoints.bosses.length + " 隻 Boss（縮小地圖即可看全臺！）"
+      "全臺固定大樹已就緒",
+      "目前聚焦 " + county + "｜全臺共 " + totalTrees.toLocaleString() + " 棵固定安全大樹（滑動或縮放地圖自動載入，50m 內可點擊採集！）"
     );
   }
 
@@ -1138,6 +1131,109 @@
     });
   }
 
+  function formatRemainingTime(ms) {
+    const mins = Math.max(1, Math.ceil(ms / 60000));
+    const h = Math.floor(mins / 60);
+    const m = mins % 60;
+    return h > 0 ? h + " 小時 " + m + " 分" : m + " 分鐘";
+  }
+
+  function setupFixedTreesLayer(map) {
+    if (!map || !window.TreeGridLoader) return;
+
+    const refreshVisibleTrees = function () {
+      const src = map.getSource("fixed-trees-source");
+      if (!src) return;
+      const geojson = window.TreeGridLoader.getGeoJsonForBounds(map.getBounds(), 2500);
+      src.setData(geojson);
+    };
+
+    if (!map.getSource("fixed-trees-source")) {
+      map.addSource("fixed-trees-source", {
+        type: "geojson",
+        data: { type: "FeatureCollection", features: [] }
+      });
+
+      map.addLayer({
+        id: "fixed-trees-circle",
+        type: "circle",
+        source: "fixed-trees-source",
+        paint: {
+          "circle-radius": ["interpolate", ["linear"], ["zoom"], 9, 3, 13, 6, 16, 10],
+          "circle-color": "#2f9e57",
+          "circle-stroke-color": "#ffffff",
+          "circle-stroke-width": 2,
+          "circle-opacity": 0.92
+        }
+      });
+
+      map.addLayer({
+        id: "fixed-trees-label",
+        type: "symbol",
+        source: "fixed-trees-source",
+        minzoom: 14.2,
+        layout: {
+          "text-field": ["concat", ["get", "emoji"], " ", ["get", "name"]],
+          "text-size": 12,
+          "text-offset": [0, 1.35],
+          "text-anchor": "top",
+          "text-optional": true
+        },
+        paint: {
+          "text-color": "#1f4d30",
+          "text-halo-color": "rgba(255,255,255,0.95)",
+          "text-halo-width": 1.6
+        }
+      });
+
+      const handleTreeClick = function (e) {
+        if (!e.features || !e.features.length) return;
+        const feat = e.features[0];
+        const props = feat.properties || {};
+        const coords = feat.geometry && feat.geometry.coordinates;
+        if (!coords) return;
+
+        const distM = Math.round(
+          calcDistanceMeters(currentPlayerPos.lat, currentPlayerPos.lng, coords[1], coords[0])
+        );
+
+        if (distM <= 50) {
+          const respawnMs = window.TreeGridLoader.getRespawnMs(Number(props.treeType) || 0);
+          const res = playerStore.collectTreeFruit(props.id, props.foodId, respawnMs);
+          if (res.ok) {
+            currentPlayer = res.player;
+            renderPlayerBar();
+            const hours = Math.round(respawnMs / 3600000);
+            showRewardPopup(
+              props.emoji + " 採集成功！",
+              "在「" + props.name + "」（" + props.speciesName + "）採集到 " + props.foodLabel + " ×1！\n（此樹約 " + hours + " 小時後依季節重新結果）"
+            );
+          } else {
+            setStatus(
+              props.emoji + " " + props.name + "（果實再生中）",
+              props.speciesName + "｜約 " + formatRemainingTime(res.remainingMs) + "後會再結出 " + props.foodLabel + "。"
+            );
+          }
+        } else {
+          if (window.SoundFX) window.SoundFX.playClick();
+          setStatus(
+            props.emoji + " " + props.name + "（" + props.speciesName + "）",
+            "地標類型：" + props.catName + " · 產出 " + props.foodLabel + " · 距離 " + distM + " 公尺（靠近 50 公尺內可採集）"
+          );
+        }
+      };
+
+      map.on("click", "fixed-trees-circle", handleTreeClick);
+      map.on("click", "fixed-trees-label", handleTreeClick);
+      map.on("mouseenter", "fixed-trees-circle", function () { map.getCanvas().style.cursor = "pointer"; });
+      map.on("mouseleave", "fixed-trees-circle", function () { map.getCanvas().style.cursor = ""; });
+    }
+
+    window.TreeGridLoader.setOnTileLoaded(refreshVisibleTrees);
+    map.on("moveend", refreshVisibleTrees);
+    refreshVisibleTrees();
+  }
+
   function initBackgroundMap() {
     currentPlayer = playerStore.load();
     const county = currentPlayer.currentCounty;
@@ -1145,6 +1241,7 @@
 
     if (!maplibreMap && window.maplibregl) {
       const coords = window.MapData.COUNTY_COORDS[county] || [25.0330, 121.5654];
+      currentPlayerPos = { lat: coords[0], lng: coords[1] };
       maplibreMap = new window.maplibregl.Map({
         container: "taiwan-map",
         style: "https://tiles.openfreemap.org/styles/liberty",
@@ -1157,6 +1254,7 @@
       maplibreMap.addControl(new window.maplibregl.NavigationControl({ showCompass: false }), "top-right");
       maplibreMap.on("style.load", function () {
         applyPikminGrassTheme(maplibreMap);
+        setupFixedTreesLayer(maplibreMap);
       });
     }
 
@@ -1169,7 +1267,8 @@
           function (pos) {
             const lng = pos.coords.longitude;
             const lat = pos.coords.latitude;
-            maplibreMap.flyTo({ center: [lng, lat], zoom: 14, pitch: 0 });
+            currentPlayerPos = { lat: lat, lng: lng };
+            maplibreMap.flyTo({ center: [lng, lat], zoom: 15, pitch: 0 });
             if (playerMarker) {
               playerMarker.setLngLat([lng, lat]);
             }
@@ -1621,6 +1720,7 @@
               if (d >= 3 && d <= 200) exploreDistanceM += d;
             }
             lastGpsPos = { lat: lat, lng: lng };
+            currentPlayerPos = { lat: lat, lng: lng };
             if (playerMarker) playerMarker.setLngLat([lng, lat]);
             updateExploreStatsUI();
           },
