@@ -824,7 +824,7 @@
 
     const coords = window.MapData.COUNTY_COORDS[county] || [25.0330, 121.5654];
     currentPlayerPos = { lat: coords[0], lng: coords[1] };
-    maplibreMap.flyTo({ center: [coords[1], coords[0]], zoom: 13, pitch: 0 });
+    maplibreMap.flyTo({ center: [coords[1], coords[0]], zoom: 13, pitch: 45 });
 
     if (playerMarker) {
       playerMarker.setLngLat([coords[1], coords[0]]);
@@ -1324,11 +1324,9 @@
         style: "https://tiles.openfreemap.org/styles/liberty",
         center: [coords[1], coords[0]],
         zoom: 13,
-        pitch: 0,
-        maxPitch: 0,
-        pitchWithRotate: false
+        pitch: 45
       });
-      maplibreMap.addControl(new window.maplibregl.NavigationControl({ showCompass: false }), "top-right");
+      maplibreMap.addControl(new window.maplibregl.NavigationControl(), "top-right");
       maplibreMap.on("style.load", function () {
         applyPikminGrassTheme(maplibreMap);
         setupFixedTreesLayer(maplibreMap);
@@ -1346,7 +1344,7 @@
             const lng = pos.coords.longitude;
             const lat = pos.coords.latitude;
             currentPlayerPos = { lat: lat, lng: lng };
-            maplibreMap.flyTo({ center: [lng, lat], zoom: 15, pitch: 0 });
+            maplibreMap.flyTo({ center: [lng, lat], zoom: 15.5, pitch: 50 });
             if (playerMarker) {
               playerMarker.setLngLat([lng, lat]);
             }
