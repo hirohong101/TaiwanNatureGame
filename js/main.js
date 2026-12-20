@@ -1311,6 +1311,110 @@
     refreshVisibleBosses();
   }
 
+  function setup3DTreesLayer(map) {
+    if (!map || !window.THREE || !window.maplibregl || !window.TreeGridLoader) return;
+    if (map.getLayer("threejs-3d-trees")) return;
+
+    const THREE = window.THREE;
+    const layer = {
+      id: "threejs-3d-trees",
+      type: "custom",
+      renderingMode: "3d",
+      onAdd: function (m, gl) {
+        this.map = m;
+        this.camera = new THREE.Camera();
+        this.scene = new THREE.Scene();
+
+        const sun = new THREE.DirectionalLight(0xffffff, 1.15);
+        sun.position.set(40, 80, 50);
+        this.scene.add(sun);
+        this.scene.add(new THREE.AmbientLight(0xdff3e4, 0.9));
+
+        this.treeGroup = new THREE.Group();
+        this.scene.add(this.treeGroup);
+
+        // 共用幾何體與夢幻自然材質（低面數，手機效能超順）
+        this.trunkGeo = new THREE.CylinderGeometry(1.6, 2.3, 10, 7);
+        this.trunkMat = new THREE.MeshStandardMaterial({ color: 0x9e7354, roughness: 0.9 });
+        this.crownGeo1 = new THREE.IcoSphereGeometry(6.5, 1);
+        this.crownGeo2 = new THREE.IcoSphereGeometry(5.0, 1);
+        this.crownMat1 = new THREE.MeshStandardMaterial({ color: 0x6bcb77, roughness: 0.85, flatShading: true });
+        this.crownMat2 = new THREE.MeshStandardMaterial({ color: 0x8ce08a, roughness: 0.85, flatShading: true });
+        this.crownMat3 = new THREE.MeshStandardMaterial({ color: 0xa8e890, roughness: 0.85, flatShading: true });
+
+        this.origin = null;
+        this.scale = 1;
+        this.lastKey = "";
+
+        this.renderer = new THREE.WebGLRenderer({
+          canvas: m.getCanvas(),
+          context: gl,
+          antialias: true
+        });
+        this.renderer.autoClear = false;
+      },
+      rebuildTrees: function () {
+        while (this.treeGroup.children.length > 0) {
+          this.treeGroup.remove(this.treeGroup.children[0]);
+        }
+        const gj = window.TreeGridLoader.getGeoJsonForBounds(this.map.getBounds(), 40);
+        if (!gj.features.length) {
+          this.origin = null;
+          return;
+        }
+        const c = this.map.getCenter();
+        this.origin = window.maplibregl.MercatorCoordinate.fromLngLat([c.lng, c.lat], 0);
+        this.scale = this.origin.meterInMercatorCoordinateUnits();
+
+        for (let i = 0; i < gj.features.length; i++) {
+          const coords = gj.features[i].geometry.coordinates;
+          const mc = window.maplibregl.MercatorCoordinate.fromLngLat([coords[0], coords[1]], 0);
+          const dx = (mc.x - this.origin.x) / this.scale;
+          const dz = (mc.y - this.origin.y) / this.scale;
+
+          const tree = new THREE.Group();
+          const trunk = new THREE.Mesh(this.trunkGeo, this.trunkMat);
+          trunk.position.y = 5;
+
+          const c1 = new THREE.Mesh(this.crownGeo1, this.crownMat1);
+          c1.position.set(0, 14, 0);
+          const c2 = new THREE.Mesh(this.crownGeo2, this.crownMat2);
+          c2.position.set(-3.5, 11.5, 2.2);
+          const c3 = new THREE.Mesh(this.crownGeo2, this.crownMat3);
+          c3.position.set(3.4, 12, -2.0);
+
+          tree.add(trunk, c1, c2, c3);
+          tree.position.set(dx, 0, -dz);
+          this.treeGroup.add(tree);
+        }
+      },
+      render: function (gl, matrix) {
+        if (this.map.getZoom() < 14.5) return;
+
+        const c = this.map.getCenter();
+        const key = c.lng.toFixed(3) + "," + c.lat.toFixed(3) + "," + Math.round(this.map.getZoom());
+        if (key !== this.lastKey) {
+          this.lastKey = key;
+          this.rebuildTrees();
+        }
+        if (!this.origin) return;
+
+        const rotX = new THREE.Matrix4().makeRotationAxis(new THREE.Vector3(1, 0, 0), Math.PI / 2);
+        const m = new THREE.Matrix4().fromArray(matrix);
+        const l = new THREE.Matrix4()
+          .makeTranslation(this.origin.x, this.origin.y, this.origin.z)
+          .scale(new THREE.Vector3(this.scale, -this.scale, this.scale))
+          .multiply(rotX);
+
+        this.camera.projectionMatrix = m.multiply(l);
+        this.renderer.resetState();
+        this.renderer.render(this.scene, this.camera);
+      }
+    };
+
+    map.addLayer(layer);
+  }
+
   function initBackgroundMap() {
     currentPlayer = playerStore.load();
     const county = currentPlayer.currentCounty;
@@ -1331,6 +1435,7 @@
         applyPikminGrassTheme(maplibreMap);
         setupFixedTreesLayer(maplibreMap);
         setupFixedBossesLayer(maplibreMap);
+        setup3DTreesLayer(maplibreMap);
       });
     }
 
