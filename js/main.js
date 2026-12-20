@@ -1336,8 +1336,8 @@
         // 共用幾何體與夢幻自然材質（低面數，手機效能超順）
         this.trunkGeo = new THREE.CylinderGeometry(1.6, 2.3, 10, 7);
         this.trunkMat = new THREE.MeshStandardMaterial({ color: 0x9e7354, roughness: 0.9 });
-        this.crownGeo1 = new THREE.IcoSphereGeometry(6.5, 1);
-        this.crownGeo2 = new THREE.IcoSphereGeometry(5.0, 1);
+        this.crownGeo1 = new THREE.IcosahedronGeometry(6.5, 1);
+        this.crownGeo2 = new THREE.IcosahedronGeometry(5.0, 1);
         this.crownMat1 = new THREE.MeshStandardMaterial({ color: 0x6bcb77, roughness: 0.85, flatShading: true });
         this.crownMat2 = new THREE.MeshStandardMaterial({ color: 0x8ce08a, roughness: 0.85, flatShading: true });
         this.crownMat3 = new THREE.MeshStandardMaterial({ color: 0xa8e890, roughness: 0.85, flatShading: true });
