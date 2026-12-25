@@ -143,6 +143,17 @@ window.GameConfig = {
     { id: "seed", name: "成長種子", emoji: "🌱" }
   ],
 
+  // 大樹成長 7 階段設定（多人合作澆水次數 + 對應 assets/*.glb 模型）
+  treeGrowthStages: [
+    { stage: 1, name: "小樹苗", minWaters: 0, glb: "assets/Seedling.glb", targetH: 8 },
+    { stage: 2, name: "小樹", minWaters: 10, glb: "assets/Sapling.glb", targetH: 11 },
+    { stage: 3, name: "再大一點的小樹", minWaters: 30, glb: "assets/YoungTree.glb", targetH: 14 },
+    { stage: 4, name: "普通樹", minWaters: 70, glb: "assets/Tree.glb", targetH: 18 },
+    { stage: 5, name: "大樹", minWaters: 150, glb: "assets/LargeTree.glb", targetH: 22 },
+    { stage: 6, name: "神木", minWaters: 300, glb: "assets/SacredTree.glb", targetH: 27 },
+    { stage: 7, name: "又壯又高的神木", minWaters: 500, glb: "assets/AncientTree.glb", targetH: 34 }
+  ],
+
   // V2 季節外觀與棲地探索設定（依企劃追加版 V2）
   seasonThemes: {
     "春": { label: "春季・花開", grassBg: "#c4edb0", grassPatch: "#f9d5e5", blade: "#7ec868", emoji: "🌸" },

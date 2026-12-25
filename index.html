@@ -408,6 +408,34 @@
     </div>
   </div>
 
+  <!-- 大樹互動彈窗（7 階段成長 + 每日限澆水 1 次 + 50m 採集） -->
+  <div id="tree-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="tree-modal-title" hidden>
+    <div class="modal-card modal-card--wide">
+      <div class="modal-header">
+        <h2 id="tree-modal-title" class="modal-title">🌳 大樹資訊</h2>
+        <button type="button" id="close-tree-btn" class="modal-close-btn" aria-label="關閉大樹視窗">✕</button>
+      </div>
+
+      <div style="text-align:center;">
+        <img id="tree-stage-img" src="" alt="大樹階段圖" style="max-width:140px;max-height:140px;object-fit:contain;margin:0 auto 8px;" hidden />
+      </div>
+
+      <div id="tree-info-card" class="quest-card">
+        <div class="quest-card__top">
+          <span id="tree-stage-name">🌱 階段 1：小樹苗</span>
+          <span id="tree-waters-count">累積澆水：0 次</span>
+        </div>
+        <div id="tree-info-desc" class="quest-card__desc"></div>
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" id="tree-water-btn" class="action-btn action-btn--save">🚿 幫大樹澆水（每日限 1 次）</button>
+        <button type="button" id="tree-harvest-btn" class="action-btn action-btn--soft">🍎 採集果實（50m 內）</button>
+      </div>
+      <div id="tree-result-msg" class="pet-interaction-msg" aria-live="polite"></div>
+    </div>
+  </div>
+
   <!-- 依序載入：MapLibre GL JS → Three.js → Firebase SDK → 設定檔 → 資料模組 → 主程式 -->
   <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
   <script src="https://unpkg.com/three@0.147.0/build/three.min.js"></script>

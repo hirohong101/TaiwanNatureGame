@@ -33,6 +33,8 @@ window.PlayerData = (function () {
       soundEnabled: true,
       foods: createDefaultFoods(),
       collectedTrees: {},
+      treeGrowthCounts: {},
+      dailyWateredTrees: {},
       shopInventory: {},
       shopDailyBought: {},
       shopOnceBought: {},
@@ -319,6 +321,7 @@ window.PlayerData = (function () {
       current.dailyWheelClaimed = false;
       current.dailyBossFreeLeft = 3;
       current.shopDailyBought = {};
+      current.dailyWateredTrees = {};
       current.dailyProgress = {};
       current.dailyClaimed = {};
       return save(current);
@@ -552,6 +555,50 @@ window.PlayerData = (function () {
   }
 
   /**
+   * 取得大樹目前成長階段（7 階段）與今日是否已澆水
+   */
+  function getTreeGrowthInfo(treeId) {
+    const current = ensureDailyReset();
+    const stages = window.GameConfig.treeGrowthStages || [];
+    const waters = (current.treeGrowthCounts && current.treeGrowthCounts[treeId]) || 0;
+    const wateredToday = Boolean(current.dailyWateredTrees && current.dailyWateredTrees[treeId]);
+
+    let currentStage = stages[0] || { stage: 1, name: "小樹苗", minWaters: 0, img: "assets/tree_1.png" };
+    let nextStage = null;
+    for (let i = 0; i < stages.length; i++) {
+      if (waters >= stages[i].minWaters) {
+        currentStage = stages[i];
+        nextStage = stages[i + 1] || null;
+      }
+    }
+
+    return {
+      waters: waters,
+      wateredToday: wateredToday,
+      currentStage: currentStage,
+      nextStage: nextStage
+    };
+  }
+
+  /**
+   * 幫大樹澆水（每天每棵大樹每人限 1 次）
+   */
+  function waterTree(treeId) {
+    const current = ensureDailyReset();
+    current.dailyWateredTrees = Object.assign({}, current.dailyWateredTrees || {});
+    current.treeGrowthCounts = Object.assign({}, current.treeGrowthCounts || {});
+
+    if (current.dailyWateredTrees[treeId]) {
+      return { ok: false, reason: "already_watered", player: current };
+    }
+
+    current.dailyWateredTrees[treeId] = true;
+    current.treeGrowthCounts[treeId] = (current.treeGrowthCounts[treeId] || 0) + 1;
+    const saved = save(current);
+    return { ok: true, player: saved, info: getTreeGrowthInfo(treeId) };
+  }
+
+  /**
    * 重置本機玩家資料為初始狀態（測試用）
    */
   function reset() {
@@ -584,6 +631,8 @@ window.PlayerData = (function () {
     useWheelTicket: useWheelTicket,
     releasePet: releasePet,
     collectTreeFruit: collectTreeFruit,
+    getTreeGrowthInfo: getTreeGrowthInfo,
+    waterTree: waterTree,
     getAffectionLabel: getAffectionLabel,
     reset: reset
   };

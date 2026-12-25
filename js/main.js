@@ -153,6 +153,18 @@
   const closeV2hubBtn = document.getElementById("close-v2hub-btn");
   const v2hubContent = document.getElementById("v2hub-content");
 
+  // 大樹互動彈窗元素
+  const treeModal = document.getElementById("tree-modal");
+  const closeTreeBtn = document.getElementById("close-tree-btn");
+  const treeModalTitle = document.getElementById("tree-modal-title");
+  const treeStageImg = document.getElementById("tree-stage-img");
+  const treeStageName = document.getElementById("tree-stage-name");
+  const treeWatersCount = document.getElementById("tree-waters-count");
+  const treeInfoDesc = document.getElementById("tree-info-desc");
+  const treeWaterBtn = document.getElementById("tree-water-btn");
+  const treeHarvestBtn = document.getElementById("tree-harvest-btn");
+  const treeResultMsg = document.getElementById("tree-result-msg");
+
   const summaryLevelExp = document.getElementById("summary-level-exp");
   const summaryCoins = document.getElementById("summary-coins");
   const summaryPets = document.getElementById("summary-pets");
@@ -1200,34 +1212,18 @@
         const coords = feat.geometry && feat.geometry.coordinates;
         if (!coords) return;
 
-        const distM = Math.round(
-          calcDistanceMeters(currentPlayerPos.lat, currentPlayerPos.lng, coords[1], coords[0])
-        );
-
-        if (distM <= 50) {
-          const respawnMs = window.TreeGridLoader.getRespawnMs(Number(props.treeType) || 0);
-          const res = playerStore.collectTreeFruit(props.id, props.foodId, respawnMs);
-          if (res.ok) {
-            currentPlayer = res.player;
-            renderPlayerBar();
-            const hours = Math.round(respawnMs / 3600000);
-            showRewardPopup(
-              props.emoji + " 採集成功！",
-              "在「" + props.name + "」（" + props.speciesName + "）採集到 " + props.foodLabel + " ×1！\n（此樹約 " + hours + " 小時後依季節重新結果）"
-            );
-          } else {
-            setStatus(
-              props.emoji + " " + props.name + "（果實再生中）",
-              props.speciesName + "｜約 " + formatRemainingTime(res.remainingMs) + "後會再結出 " + props.foodLabel + "。"
-            );
-          }
-        } else {
-          if (window.SoundFX) window.SoundFX.playClick();
-          setStatus(
-            props.emoji + " " + props.name + "（" + props.speciesName + "）",
-            "地標類型：" + props.catName + " · 產出 " + props.foodLabel + " · 距離 " + distM + " 公尺（靠近 50 公尺內可採集）"
-          );
-        }
+        openTreeModal({
+          id: props.id,
+          name: props.name,
+          emoji: props.emoji,
+          catName: props.catName,
+          speciesName: props.speciesName,
+          treeType: Number(props.treeType) || 0,
+          foodId: props.foodId,
+          foodLabel: props.foodLabel,
+          lat: coords[1],
+          lng: coords[0]
+        });
       };
 
       map.on("click", "fixed-trees-circle", handleTreeClick);
@@ -1365,34 +1361,34 @@
         this.origin = null;
         this.scale = 1;
         this.lastKey = "";
-        this.glbTemplate = null;
+        this.glbTemplates = {};
 
         const self = this;
-        if (THREE.GLTFLoader) {
+        if (THREE.GLTFLoader && window.GameConfig && Array.isArray(window.GameConfig.treeGrowthStages)) {
           const loader = new THREE.GLTFLoader();
-          loader.load(
-            "assets/tree.glb",
-            function (gltf) {
-              const model = gltf.scene;
-              const box = new THREE.Box3().setFromObject(model);
-              const size = new THREE.Vector3();
-              box.getSize(size);
-              const maxH = Math.max(size.y, 0.01);
-              const targetH = 18;
-              const s = targetH / maxH;
-              model.scale.set(s, s, s);
-              // 對齊底部到地面 y = 0
-              const box2 = new THREE.Box3().setFromObject(model);
-              model.position.y -= box2.min.y;
-              self.glbTemplate = model;
-              self.lastKey = "";
-              self.map.triggerRepaint();
-            },
-            undefined,
-            function () {
-              // 尚未放置 assets/tree.glb 時自動維持預設雲朵樹
-            }
-          );
+          window.GameConfig.treeGrowthStages.forEach(function (st) {
+            if (!st.glb) return;
+            loader.load(
+              st.glb,
+              function (gltf) {
+                const model = gltf.scene;
+                const box = new THREE.Box3().setFromObject(model);
+                const size = new THREE.Vector3();
+                box.getSize(size);
+                const maxH = Math.max(size.y, 0.01);
+                const targetH = st.targetH || 18;
+                const s = targetH / maxH;
+                model.scale.set(s, s, s);
+                const box2 = new THREE.Box3().setFromObject(model);
+                model.position.y -= box2.min.y;
+                self.glbTemplates[st.stage] = model;
+                self.lastKey = "";
+                self.map.triggerRepaint();
+              },
+              undefined,
+              function () {}
+            );
+          });
         }
 
         this.renderer = new THREE.WebGLRenderer({
@@ -1416,14 +1412,18 @@
         this.scale = this.origin.meterInMercatorCoordinateUnits();
 
         for (let i = 0; i < gj.features.length; i++) {
-          const coords = gj.features[i].geometry.coordinates;
+          const feat = gj.features[i];
+          const coords = feat.geometry.coordinates;
+          const treeId = feat.properties && feat.properties.id;
+          const stageNum = treeId ? playerStore.getTreeGrowthInfo(treeId).currentStage.stage : 1;
           const mc = window.maplibregl.MercatorCoordinate.fromLngLat([coords[0], coords[1]], 0);
           const dx = (mc.x - this.origin.x) / this.scale;
           const dz = (mc.y - this.origin.y) / this.scale;
 
           let tree;
-          if (this.glbTemplate) {
-            tree = this.glbTemplate.clone();
+          const tpl = this.glbTemplates[stageNum] || this.glbTemplates[1];
+          if (tpl) {
+            tree = tpl.clone();
           } else {
             tree = new THREE.Group();
             const trunk = new THREE.Mesh(this.trunkGeo, this.trunkMat);
@@ -2634,6 +2634,100 @@
   if (v2hubModal) {
     v2hubModal.addEventListener("click", function (e) {
       if (e.target === v2hubModal) closeV2HubModal();
+    });
+  }
+
+  // 17. 大樹 7 階段成長與每日澆水互動
+  let activeTree = null;
+
+  function renderTreeModal() {
+    if (!activeTree) return;
+    const info = playerStore.getTreeGrowthInfo(activeTree.id);
+    const distM = Math.round(
+      calcDistanceMeters(currentPlayerPos.lat, currentPlayerPos.lng, activeTree.lat, activeTree.lng)
+    );
+
+    if (treeModalTitle) {
+      treeModalTitle.textContent = activeTree.emoji + " " + activeTree.name;
+    }
+    if (treeStageImg) {
+      treeStageImg.hidden = true;
+      treeStageImg.onload = function () { treeStageImg.hidden = false; };
+      treeStageImg.onerror = function () { treeStageImg.hidden = true; };
+      treeStageImg.src = info.currentStage.img;
+    }
+    if (treeStageName) {
+      treeStageName.textContent = "階段 " + info.currentStage.stage + "：" + info.currentStage.name;
+    }
+    if (treeWatersCount) {
+      treeWatersCount.textContent = "累積澆水：" + info.waters + " 次";
+    }
+    if (treeInfoDesc) {
+      const nextText = info.nextStage
+        ? "再澆水 " + (info.nextStage.minWaters - info.waters) + " 次成長為「" + info.nextStage.name + "」"
+        : "已成長為最高階段的「又壯又高的神木」！";
+      treeInfoDesc.textContent =
+        activeTree.speciesName + "（" + activeTree.catName + "）｜距離 " + distM + " 公尺｜" + nextText;
+    }
+    if (treeWaterBtn) {
+      treeWaterBtn.disabled = info.wateredToday;
+      treeWaterBtn.textContent = info.wateredToday ? "✅ 今日已澆水（明日 04:00 重置）" : "🚿 幫大樹澆水（每日限 1 次）";
+    }
+    if (treeHarvestBtn) {
+      treeHarvestBtn.disabled = distM > 50;
+      treeHarvestBtn.textContent = distM <= 50
+        ? "🍎 採集 " + activeTree.foodLabel
+        : "🍎 採集果實（需靠近 50m 內，目前 " + distM + "m）";
+    }
+  }
+
+  function openTreeModal(treeObj) {
+    activeTree = treeObj;
+    if (treeResultMsg) treeResultMsg.textContent = "";
+    renderTreeModal();
+    if (treeModal) treeModal.hidden = false;
+  }
+
+  function closeTreeModal() {
+    if (treeModal) treeModal.hidden = true;
+  }
+
+  if (treeWaterBtn) {
+    treeWaterBtn.addEventListener("click", function () {
+      if (!activeTree) return;
+      const res = playerStore.waterTree(activeTree.id);
+      if (!res.ok) {
+        if (treeResultMsg) treeResultMsg.textContent = "這棵大樹今天已經澆過水囉！";
+        return;
+      }
+      currentPlayer = res.player;
+      renderTreeModal();
+      if (treeResultMsg) {
+        treeResultMsg.textContent = "💧 澆水成功！目前為「" + res.info.currentStage.name + "」（累積 " + res.info.waters + " 次）";
+      }
+    });
+  }
+
+  if (treeHarvestBtn) {
+    treeHarvestBtn.addEventListener("click", function () {
+      if (!activeTree) return;
+      const respawnMs = window.TreeGridLoader.getRespawnMs(activeTree.treeType);
+      const res = playerStore.collectTreeFruit(activeTree.id, activeTree.foodId, respawnMs);
+      if (res.ok) {
+        currentPlayer = res.player;
+        renderPlayerBar();
+        closeTreeModal();
+        showRewardPopup("採集成功！", "在「" + activeTree.name + "」採集到 " + activeTree.foodLabel + " ×1！");
+      } else if (treeResultMsg) {
+        treeResultMsg.textContent = "果實再生中，約 " + formatRemainingTime(res.remainingMs) + "後可再採集。";
+      }
+    });
+  }
+
+  if (closeTreeBtn) closeTreeBtn.addEventListener("click", closeTreeModal);
+  if (treeModal) {
+    treeModal.addEventListener("click", function (e) {
+      if (e.target === treeModal) closeTreeModal();
     });
   }
 
