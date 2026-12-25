@@ -1365,6 +1365,35 @@
         this.origin = null;
         this.scale = 1;
         this.lastKey = "";
+        this.glbTemplate = null;
+
+        const self = this;
+        if (THREE.GLTFLoader) {
+          const loader = new THREE.GLTFLoader();
+          loader.load(
+            "assets/tree.glb",
+            function (gltf) {
+              const model = gltf.scene;
+              const box = new THREE.Box3().setFromObject(model);
+              const size = new THREE.Vector3();
+              box.getSize(size);
+              const maxH = Math.max(size.y, 0.01);
+              const targetH = 18;
+              const s = targetH / maxH;
+              model.scale.set(s, s, s);
+              // 對齊底部到地面 y = 0
+              const box2 = new THREE.Box3().setFromObject(model);
+              model.position.y -= box2.min.y;
+              self.glbTemplate = model;
+              self.lastKey = "";
+              self.map.triggerRepaint();
+            },
+            undefined,
+            function () {
+              // 尚未放置 assets/tree.glb 時自動維持預設雲朵樹
+            }
+          );
+        }
 
         this.renderer = new THREE.WebGLRenderer({
           canvas: m.getCanvas(),
@@ -1392,18 +1421,24 @@
           const dx = (mc.x - this.origin.x) / this.scale;
           const dz = (mc.y - this.origin.y) / this.scale;
 
-          const tree = new THREE.Group();
-          const trunk = new THREE.Mesh(this.trunkGeo, this.trunkMat);
-          trunk.position.y = 5;
+          let tree;
+          if (this.glbTemplate) {
+            tree = this.glbTemplate.clone();
+          } else {
+            tree = new THREE.Group();
+            const trunk = new THREE.Mesh(this.trunkGeo, this.trunkMat);
+            trunk.position.y = 5;
 
-          const c1 = new THREE.Mesh(this.crownGeo1, this.crownMat1);
-          c1.position.set(0, 14, 0);
-          const c2 = new THREE.Mesh(this.crownGeo2, this.crownMat2);
-          c2.position.set(-3.5, 11.5, 2.2);
-          const c3 = new THREE.Mesh(this.crownGeo2, this.crownMat3);
-          c3.position.set(3.4, 12, -2.0);
+            const c1 = new THREE.Mesh(this.crownGeo1, this.crownMat1);
+            c1.position.set(0, 14, 0);
+            const c2 = new THREE.Mesh(this.crownGeo2, this.crownMat2);
+            c2.position.set(-3.5, 11.5, 2.2);
+            const c3 = new THREE.Mesh(this.crownGeo2, this.crownMat3);
+            c3.position.set(3.4, 12, -2.0);
 
-          tree.add(trunk, c1, c2, c3);
+            tree.add(trunk, c1, c2, c3);
+          }
+
           tree.position.set(dx, 0, dz);
           this.treeGroup.add(tree);
         }
