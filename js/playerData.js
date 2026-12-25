@@ -33,6 +33,9 @@ window.PlayerData = (function () {
       soundEnabled: true,
       foods: createDefaultFoods(),
       collectedTrees: {},
+      shopInventory: {},
+      shopDailyBought: {},
+      shopOnceBought: {},
       // 任務與成就進度（步驟 8）
       dailyResetKey: "",
       dailySteps: 0,
@@ -315,6 +318,7 @@ window.PlayerData = (function () {
       current.dailySteps = 0;
       current.dailyWheelClaimed = false;
       current.dailyBossFreeLeft = 3;
+      current.shopDailyBought = {};
       current.dailyProgress = {};
       current.dailyClaimed = {};
       return save(current);
@@ -452,41 +456,43 @@ window.PlayerData = (function () {
   }
 
   /**
-   * 商店購買（食物 / 淨化券 / 擴充寵物容量）
+   * 商店購買（支援心願之瓶、環保袋限購1次、天然染料、澆水壺每日限購2、清甜果實每日限購3）
    */
-  function buyShopItem(itemType, itemId) {
-    const current = load();
-    const shop = window.GameConfig.shopConfig || {};
-    let cost = 0;
+  function buyShopItem(itemId) {
+    const current = ensureDailyReset();
+    const list = window.GameConfig.shopItems || [];
+    const item = list.find(function (it) { return it.id === itemId; });
+    if (!item) return { ok: false, reason: "not_found", player: current };
 
-    if (itemType === "food") {
-      cost = shop.foodPrice || 15;
-      if ((current.natureCoins || 0) < cost) return { ok: false, reason: "no_coins", player: current };
-      current.natureCoins -= cost;
-      const foods = Object.assign(createDefaultFoods(), current.foods || {});
-      foods[itemId] = (foods[itemId] || 0) + 1;
-      current.foods = foods;
-      return { ok: true, player: save(current), msg: "已購買 1 份食物！" };
+    current.shopOnceBought = Object.assign({}, current.shopOnceBought || {});
+    current.shopDailyBought = Object.assign({}, current.shopDailyBought || {});
+    current.shopInventory = Object.assign({}, current.shopInventory || {});
+
+    if (item.limitType === "once" && (current.shopOnceBought[item.id] || 0) >= (item.limitMax || 1)) {
+      return { ok: false, reason: "limit_once", msg: "「" + item.name + "」每人限購 1 次喔！", player: current };
+    }
+    if (item.limitType === "daily" && (current.shopDailyBought[item.id] || 0) >= (item.limitMax || 1)) {
+      return { ok: false, reason: "limit_daily", msg: "「" + item.name + "」今日已達購買上限！", player: current };
     }
 
-    if (itemType === "purifyTicket") {
-      cost = shop.purifyTicketPrice || 40;
-      if ((current.natureCoins || 0) < cost) return { ok: false, reason: "no_coins", player: current };
-      current.natureCoins -= cost;
-      current.purifyTickets = (current.purifyTickets || 0) + 1;
-      return { ok: true, player: save(current), msg: "已購買 1 張淨化券！" };
+    if ((current.natureCoins || 0) < item.price) {
+      return { ok: false, reason: "no_coins", msg: "自然幣不足喔！", player: current };
     }
 
-    if (itemType === "expandCapacity") {
-      cost = shop.capacityExpandPrice || 100;
-      const amount = shop.capacityExpandAmount || 10;
-      if ((current.natureCoins || 0) < cost) return { ok: false, reason: "no_coins", player: current };
-      current.natureCoins -= cost;
-      current.petCapacity = (current.petCapacity || 100) + amount;
-      return { ok: true, player: save(current), msg: "寵物容量已擴充 +" + amount + "！" };
+    current.natureCoins -= item.price;
+    current.shopInventory[item.id] = (current.shopInventory[item.id] || 0) + 1;
+    if (item.limitType === "once") {
+      current.shopOnceBought[item.id] = (current.shopOnceBought[item.id] || 0) + 1;
+    }
+    if (item.limitType === "daily") {
+      current.shopDailyBought[item.id] = (current.shopDailyBought[item.id] || 0) + 1;
     }
 
-    return { ok: false, player: current };
+    return {
+      ok: true,
+      player: save(current),
+      msg: "已購買 " + item.emoji + " " + item.name + " ×1！"
+    };
   }
 
   /**

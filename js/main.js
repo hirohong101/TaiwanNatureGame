@@ -34,6 +34,7 @@
   const inputNickname = document.getElementById("input-nickname");
   const nicknameError = document.getElementById("nickname-error");
   const selectCounty = document.getElementById("select-county");
+  const selectSeason = document.getElementById("select-season");
   const resetSaveBtn = document.getElementById("reset-save-btn");
   const cloudLoginBtn = document.getElementById("cloud-login-btn");
   const cloudStatusMsg = document.getElementById("cloud-status-msg");
@@ -146,6 +147,11 @@
   const profileSummaryEl = document.getElementById("profile-summary");
   const profileTitlesListEl = document.getElementById("profile-titles-list");
   const profileMaterialsListEl = document.getElementById("profile-materials-list");
+
+  // V2 生態世界總覽元素
+  const v2hubModal = document.getElementById("v2hub-modal");
+  const closeV2hubBtn = document.getElementById("close-v2hub-btn");
+  const v2hubContent = document.getElementById("v2hub-content");
 
   const summaryLevelExp = document.getElementById("summary-level-exp");
   const summaryCoins = document.getElementById("summary-coins");
@@ -968,23 +974,40 @@
     return layer;
   }
 
-  function createGrassTurfPattern() {
+  function getActiveSeason() {
+    const p = playerStore.load();
+    if (p.testSeason && p.testSeason !== "auto") return p.testSeason;
+    return window.TreeGridLoader ? window.TreeGridLoader.getCurrentTaiwanSeason() : "夏";
+  }
+
+  function detectHabitatForCounty(county) {
+    if (!county) return "森林";
+    if (["澎湖縣", "金門縣", "連江縣", "基隆市"].includes(county)) return "海岸";
+    if (["宜蘭縣", "彰化縣", "雲林縣", "嘉義縣", "臺南市"].includes(county)) return "濕地";
+    if (["南投縣", "花蓮縣", "苗栗縣", "新竹縣"].includes(county)) return "山區";
+    if (["臺北市", "新北市", "桃園市", "高雄市"].includes(county)) return "河川";
+    return "森林";
+  }
+
+  function createGrassTurfPattern(seasonName) {
+    const themes = config.seasonThemes || {};
+    const theme = themes[seasonName] || { grassBg: "#b7e699", grassPatch: "#c5eeaa", blade: "#8ccd68" };
     const size = 64;
     const canvas = document.createElement("canvas");
     canvas.width = size;
     canvas.height = size;
     const ctx = canvas.getContext("2d");
 
-    // 柔和草皮底色
-    ctx.fillStyle = "#b7e699";
+    // 柔和草皮底色（依四季切換）
+    ctx.fillStyle = theme.grassBg;
     ctx.fillRect(0, 0, size, size);
 
-    // 隨機柔和草色斑塊（營造草地層次感）
+    // 隨機柔和草色／花瓣斑塊
     const patches = [
-      [8, 10, 18, "#c5eeaa"],
-      [42, 16, 16, "#a6dc83"],
-      [22, 44, 20, "#c3eda7"],
-      [52, 48, 14, "#a2d87f"]
+      [8, 10, 18, theme.grassPatch],
+      [42, 16, 16, theme.grassPatch],
+      [22, 44, 20, theme.grassPatch],
+      [52, 48, 14, theme.grassPatch]
     ];
     patches.forEach(function (p) {
       ctx.fillStyle = p[3];
@@ -994,7 +1017,7 @@
     });
 
     // 細緻小草葉筆觸
-    ctx.strokeStyle = "#8ccd68";
+    ctx.strokeStyle = theme.blade;
     ctx.lineWidth = 1.4;
     ctx.lineCap = "round";
     const blades = [
@@ -1010,13 +1033,6 @@
       ctx.lineTo(b[0] + 2, b[1] - 4);
       ctx.stroke();
     });
-
-    // 點綴極淡的小花與幸運草光點
-    ctx.fillStyle = "rgba(255, 250, 210, 0.75)";
-    ctx.beginPath();
-    ctx.arc(20, 22, 1.5, 0, Math.PI * 2);
-    ctx.arc(48, 50, 1.3, 0, Math.PI * 2);
-    ctx.fill();
 
     return ctx.getImageData(0, 0, size, size);
   }
@@ -1035,9 +1051,11 @@
       } catch (e) {}
     };
 
+    const season = getActiveSeason();
+    const patKey = "pikmin-grass-turf-" + season;
     try {
-      if (!map.hasImage("pikmin-grass-turf")) {
-        map.addImage("pikmin-grass-turf", createGrassTurfPattern(), { pixelRatio: 1 });
+      if (!map.hasImage(patKey)) {
+        map.addImage(patKey, createGrassTurfPattern(season), { pixelRatio: 1 });
       }
     } catch (e) {}
 
@@ -1051,8 +1069,10 @@
       const type = layer.type;
 
       if (type === "background") {
-        safePaint(id, "background-color", "#b7e699");
-        safePaint(id, "background-pattern", "pikmin-grass-turf");
+        const themes = config.seasonThemes || {};
+        const bg = (themes[season] && themes[season].grassBg) || "#b7e699";
+        safePaint(id, "background-color", bg);
+        safePaint(id, "background-pattern", patKey);
         return;
       }
 
@@ -1384,12 +1404,12 @@
           c3.position.set(3.4, 12, -2.0);
 
           tree.add(trunk, c1, c2, c3);
-          tree.position.set(dx, 0, -dz);
+          tree.position.set(dx, 0, dz);
           this.treeGroup.add(tree);
         }
       },
       render: function (gl, matrix) {
-        if (this.map.getZoom() < 14.5) return;
+        if (this.map.getZoom() < 13.5) return;
 
         const c = this.map.getCenter();
         const key = c.lng.toFixed(3) + "," + c.lat.toFixed(3) + "," + Math.round(this.map.getZoom());
@@ -1516,6 +1536,11 @@
 
       if (key === "shop") {
         openShopModal();
+        return;
+      }
+
+      if (key === "v2hub") {
+        openV2HubModal();
         return;
       }
 
@@ -1948,9 +1973,14 @@
     renderPlayerBar();
     setStatus("探索已結算", "本次距離 " + Math.round(exploreDistanceM) + " 公尺 · 獲得 " + totalExp + " EXP。");
 
+    const habitat = detectHabitatForCounty(county);
+    if (window.V2Systems) {
+      if (picked) window.V2Systems.addObservation(picked, county, habitat);
+      if (exploreDistanceM > 0) window.V2Systems.recordDistanceProgress(exploreDistanceM);
+    }
     showRewardPopup(
       "探索結算完成！",
-      "距離 " + Math.round(exploreDistanceM) + " 公尺 · 獲得 " + totalExp + " EXP" +
+      "棲地：" + habitat + " · 距離 " + Math.round(exploreDistanceM) + " 公尺 · 獲得 " + totalExp + " EXP" +
         (picked ? " · 遇見「" + picked.name + "」" : "") +
         (foodPick ? " · 採集 " + foodPick.emoji + foodPick.name : "")
     );
@@ -2234,32 +2264,47 @@
 
   // 14. 自然幣商店、步數轉盤與送回自然
   function renderShopModal() {
-    currentPlayer = playerStore.load();
-    const shop = config.shopConfig || {};
-    shopCoinsInfo.textContent = "目前擁有：🍃 " + currentPlayer.natureCoins + " 自然幣";
+    currentPlayer = playerStore.ensureDailyReset();
+    const items = config.shopItems || [];
+    const inv = currentPlayer.shopInventory || {};
+    const dailyBought = currentPlayer.shopDailyBought || {};
+    const onceBought = currentPlayer.shopOnceBought || {};
+
+    shopCoinsInfo.textContent = "目前擁有：🍃 " + currentPlayer.natureCoins.toLocaleString() + " 自然幣";
     shopItemsList.innerHTML = "";
 
-    const items = [
-      { title: "🍎 野果 ×1", desc: "餵食動物夥伴", price: shop.foodPrice || 15, type: "food", id: "fruit" },
-      { title: "🐛 昆蟲 ×1", desc: "餵食動物夥伴", price: shop.foodPrice || 15, type: "food", id: "insect" },
-      { title: "🎫 淨化券 ×1", desc: "參與 Boss 生態淨化", price: shop.purifyTicketPrice || 40, type: "purifyTicket", id: "ticket" },
-      { title: "📦 擴充寵物容量 +" + (shop.capacityExpandAmount || 10), desc: "增加可持有寵物上限", price: shop.capacityExpandPrice || 100, type: "expandCapacity", id: "cap" }
-    ];
-
     items.forEach(function (it) {
+      const owned = inv[it.id] || 0;
+      let limitText = "不限購";
+      let soldOut = false;
+
+      if (it.limitType === "once") {
+        const bought = onceBought[it.id] || 0;
+        soldOut = bought >= (it.limitMax || 1);
+        limitText = soldOut ? "已購買（限購 1 次）" : "限購 1 次";
+      } else if (it.limitType === "daily") {
+        const bought = dailyBought[it.id] || 0;
+        const max = it.limitMax || 1;
+        soldOut = bought >= max;
+        limitText = "今日已購 " + bought + " / " + max;
+      }
+
       const card = document.createElement("div");
       card.className = "quest-card";
       card.innerHTML =
-        '<div class="quest-card__top"><span>' + it.title + '</span><span>🍃 ' + it.price + '</span></div>' +
-        '<div class="quest-card__desc">' + it.desc + '</div>';
+        '<div class="quest-card__top"><span>' + it.emoji + " " + it.name + '</span><span>🍃 ' + it.price.toLocaleString() + '</span></div>' +
+        '<div class="quest-card__desc">' + it.desc + '</div>' +
+        '<div class="quest-card__desc">已擁有：' + owned + ' ｜ ' + limitText + '</div>';
+
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "action-btn action-btn--save";
-      btn.textContent = "購買";
+      btn.disabled = soldOut;
+      btn.textContent = soldOut ? "已達購買上限" : "購買";
       btn.addEventListener("click", function () {
-        const res = playerStore.buyShopItem(it.type, it.id);
+        const res = playerStore.buyShopItem(it.id);
         if (!res.ok) {
-          shopMsg.textContent = "自然幣不足喔！";
+          shopMsg.textContent = res.msg || "無法購買";
           return;
         }
         currentPlayer = res.player;
@@ -2430,6 +2475,132 @@
       if (mapModal && !mapModal.hidden) closeMapModal();
     }
   });
+
+  // 16. V2 生態世界總覽（自然觀察站 / 自然事件 / 天氣與復育 / 跨隊伍競賽）
+  let activeV2Tab = "obs";
+
+  async function renderV2HubModal() {
+    if (!window.V2Systems || !v2hubContent) return;
+    const state = window.V2Systems.load();
+
+    document.querySelectorAll("[data-v2-tab]").forEach(function (btn) {
+      btn.classList.toggle("tab-btn--active", btn.getAttribute("data-v2-tab") === activeV2Tab);
+    });
+
+    v2hubContent.innerHTML = "";
+
+    if (activeV2Tab === "obs") {
+      const obsList = state.observations || [];
+      if (obsList.length === 0) {
+        v2hubContent.innerHTML = '<div class="pets-empty">目前還沒有自然觀察紀錄，快去探索發現臺灣原生動物吧！（不公開敏感棲地座標）</div>';
+        return;
+      }
+      obsList.forEach(function (o) {
+        const card = document.createElement("div");
+        card.className = "quest-card";
+        card.innerHTML =
+          '<div class="quest-card__top"><span>' + o.emoji + " " + o.speciesName + '</span><span class="pet-card__meta">' + o.habitat + " · " + o.date + '</span></div>' +
+          '<div class="quest-card__desc">' + o.county + "｜" + o.note + "</div>";
+        v2hubContent.appendChild(card);
+      });
+      return;
+    }
+
+    if (activeV2Tab === "events") {
+      const season = getActiveSeason();
+      window.V2Systems.EVENTS.forEach(function (ev) {
+        const isNow = ev.season === season;
+        const claimed = Boolean(state.claimedEvents && state.claimedEvents[ev.id]);
+        const card = document.createElement("div");
+        card.className = "quest-card";
+        card.innerHTML =
+          '<div class="quest-card__top"><span>' + ev.title + '</span><span class="pet-card__meta">' + (isNow ? "🌟 本季進行中" : ev.season + "季活動") + "</span></div>" +
+          '<div class="quest-card__desc">' + ev.desc + "</div>";
+
+        if (isNow && !claimed) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "action-btn action-btn--save";
+          btn.textContent = "領取季節活動獎勵（🍃 +" + ev.rewardCoins + "）";
+          btn.addEventListener("click", function () {
+            const st = window.V2Systems.load();
+            st.claimedEvents = Object.assign({}, st.claimedEvents || {});
+            st.claimedEvents[ev.id] = true;
+            window.V2Systems.save(st);
+
+            currentPlayer = playerStore.load();
+            currentPlayer.natureCoins = (currentPlayer.natureCoins || 0) + ev.rewardCoins;
+            currentPlayer = playerStore.save(currentPlayer);
+            renderPlayerBar();
+            renderV2HubModal();
+            showRewardPopup("自然事件獎勵！", "獲得 🍃 自然幣 +" + ev.rewardCoins);
+          });
+          card.appendChild(btn);
+        }
+        v2hubContent.appendChild(card);
+      });
+      return;
+    }
+
+    if (activeV2Tab === "world") {
+      const weather = await window.V2Systems.fetchWeatherIfNeeded(currentPlayerPos.lat, currentPlayerPos.lng);
+      const stage = window.V2Systems.getRestorationStage(state.globalDistanceKm || 0);
+      v2hubContent.innerHTML =
+        '<div class="quest-card">' +
+        '<div class="quest-card__top"><span>🌤️ 即時真實天氣（Open-Meteo）</span><span>' + (weather.tempC || "--") + "°C</span></div>" +
+        '<div class="quest-card__desc">' + (weather.label || "⛅ 多雲") + "</div>" +
+        "</div>" +
+        '<div class="quest-card">' +
+        '<div class="quest-card__top"><span>🌱 全服生態復育階段</span><span>階段 ' + stage.stage + "：" + stage.name + "</span></div>" +
+        '<div class="quest-card__desc">全服累積探索：' + state.globalDistanceKm + " km｜" + stage.desc + "</div>" +
+        "</div>" +
+        '<div class="quest-card">' +
+        '<div class="quest-card__top"><span>🤝 好友共同探索</span><span>' + (state.coopFriendKm || 0) + " km</span></div>" +
+        '<div class="quest-card__desc">與好友一起累積探索距離，共同推進全服復育目標！</div>' +
+        "</div>";
+      return;
+    }
+
+    // 跨隊伍探索競賽（第 4 階段）
+    const rankings = window.V2Systems.getTeamRankings(state);
+    const myTeam = rankings.find(function (t) { return t.id === state.teamId; }) || rankings[0];
+    const header = document.createElement("div");
+    header.className = "pokedex-progress";
+    header.textContent = "我的隊伍：" + myTeam.emoji + " " + myTeam.name + "｜個人貢獻：" + (state.personalContestKm || 0) + " km";
+    v2hubContent.appendChild(header);
+
+    rankings.forEach(function (t, idx) {
+      const card = document.createElement("div");
+      card.className = "quest-card";
+      card.innerHTML =
+        '<div class="quest-card__top"><span>#' + (idx + 1) + " " + t.emoji + " " + t.name + '</span><span>人均 ' + t.avgKm + " km</span></div>" +
+        '<div class="quest-card__desc">總探索距離：' + t.totalKm + " km（" + t.members + " 位隊員）</div>";
+      v2hubContent.appendChild(card);
+    });
+  }
+
+  function openV2HubModal() {
+    renderV2HubModal();
+    if (v2hubModal) v2hubModal.hidden = false;
+  }
+
+  function closeV2HubModal() {
+    if (v2hubModal) v2hubModal.hidden = true;
+  }
+
+  document.querySelectorAll("[data-v2-tab]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      activeV2Tab = btn.getAttribute("data-v2-tab");
+      renderV2HubModal();
+    });
+  });
+
+  if (closeV2hubBtn) closeV2hubBtn.addEventListener("click", closeV2HubModal);
+  if (v2hubModal) {
+    v2hubModal.addEventListener("click", function (e) {
+      if (e.target === v2hubModal) closeV2HubModal();
+    });
+  }
 
   // 啟動初始化
   initCountyOptions();

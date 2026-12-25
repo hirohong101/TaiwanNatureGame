@@ -90,19 +90,67 @@ window.GameConfig = {
     types: ["塑膠污染", "海洋垃圾", "水污染", "空氣污染", "土壤污染", "外來入侵與生態失衡"]
   },
 
-  // 商店與培養材料設定（依計畫書第 8 & 17 節：價格皆可隨時修改）
-  shopConfig: {
-    foodPrice: 15,
-    purifyTicketPrice: 40,
-    capacityExpandPrice: 100,
-    capacityExpandAmount: 10
-  },
+  // 商店商品設定（依手寫企劃清單，支援限購 1 次與每日限購）
+  shopItems: [
+    {
+      id: "wish_bottle",
+      name: "心願之瓶",
+      emoji: "💧",
+      price: 100000,
+      limitType: "none",
+      desc: "在充滿汙染的環境中，把最乾淨的水倒入瓶中。可用來指定要獲得的寵物 ×1。"
+    },
+    {
+      id: "eco_bag",
+      name: "環保袋",
+      emoji: "🛍️",
+      price: 200,
+      limitType: "once",
+      limitMax: 1,
+      desc: "為了守護大自然，請使用環保袋！獲得後，在服裝介面穿上吧！（限購 1 次）"
+    },
+    {
+      id: "natural_dye",
+      name: "天然染料",
+      emoji: "🎨",
+      price: 30,
+      limitType: "none",
+      desc: "用最天然的植物磨碎而成，可以在背包（限環保背包）上作畫！發揮自己的創意！大家加油！獨一無二！"
+    },
+    {
+      id: "watering_can",
+      name: "澆水壺",
+      emoji: "🚿",
+      price: 60,
+      limitType: "daily",
+      limitMax: 2,
+      desc: "在大樹旁邊使用吧！樹長大的速度會變快，到時收成就是你的！（跟大家一起澆水，樹會開滿花！每日限購 2）"
+    },
+    {
+      id: "sweet_fruit",
+      name: "清甜果實",
+      emoji: "🍑",
+      price: 60,
+      limitType: "daily",
+      limitMax: 3,
+      desc: "經過陽光照射，超級好吃！熊熊動物們的最愛！如果能吃的話，友情會加比較多！（每日限購 3）"
+    }
+  ],
   materials: [
     { id: "essence", name: "自然精華", emoji: "✨" },
     { id: "pollen", name: "生命花粉", emoji: "🌼" },
     { id: "crystal", name: "清泉結晶", emoji: "💧" },
     { id: "seed", name: "成長種子", emoji: "🌱" }
   ],
+
+  // V2 季節外觀與棲地探索設定（依企劃追加版 V2）
+  seasonThemes: {
+    "春": { label: "春季・花開", grassBg: "#c4edb0", grassPatch: "#f9d5e5", blade: "#7ec868", emoji: "🌸" },
+    "夏": { label: "夏季・翠綠", grassBg: "#b7e699", grassPatch: "#c5eeaa", blade: "#8ccd68", emoji: "🌿" },
+    "秋": { label: "秋季・楓果", grassBg: "#d9e39a", grassPatch: "#f4d19b", blade: "#b5b85c", emoji: "🍁" },
+    "冬": { label: "冬季・微霜", grassBg: "#c2e6de", grassPatch: "#dff4f8", blade: "#84bfb4", emoji: "❄️" }
+  },
+  habitats: ["森林", "濕地", "海岸", "山區", "河川"],
 
   // 稱號清單（依計畫書第 14 節：一次只能裝備一個稱號）
   titles: [

@@ -73,6 +73,11 @@
           <span class="btn-label">商店</span>
         </button>
 
+        <button type="button" class="menu-btn menu-btn--secondary" data-menu-key="v2hub">
+          <span class="btn-icon" aria-hidden="true">🌍</span>
+          <span class="btn-label">生態V2</span>
+        </button>
+
         <button type="button" class="menu-btn menu-btn--secondary" data-menu-key="settings">
           <span class="btn-icon" aria-hidden="true">⚙️</span>
           <span class="btn-label">設定</span>
@@ -108,6 +113,17 @@
         <div class="form-field">
           <label for="select-county" class="form-label">目前測試用縣市（本機版手動切換）</label>
           <select id="select-county" class="form-select"></select>
+        </div>
+
+        <div class="form-field">
+          <label for="select-season" class="form-label">季節外觀（預設依現實月份，可手動測試四季）</label>
+          <select id="select-season" class="form-select">
+            <option value="auto">自動（依臺灣現實季節）</option>
+            <option value="春">🌸 春季・花開</option>
+            <option value="夏">🌿 夏季・翠綠</option>
+            <option value="秋">🍁 秋季・楓果</option>
+            <option value="冬">❄️ 冬季・微霜</option>
+          </select>
         </div>
 
         <div class="save-summary" aria-label="目前本機存檔狀態">
@@ -373,6 +389,25 @@
     </div>
   </div>
 
+  <!-- 生態 V2 總覽中心（觀察站 / 自然事件 / 天氣復育 / 隊伍競賽） -->
+  <div id="v2hub-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="v2hub-modal-title" hidden>
+    <div class="modal-card modal-card--wide">
+      <div class="modal-header">
+        <h2 id="v2hub-modal-title" class="modal-title">🌍 生態世界 V2</h2>
+        <button type="button" id="close-v2hub-btn" class="modal-close-btn" aria-label="關閉生態 V2">✕</button>
+      </div>
+
+      <div class="tab-row" role="tablist">
+        <button type="button" class="tab-btn tab-btn--active" data-v2-tab="obs">觀察站</button>
+        <button type="button" class="tab-btn" data-v2-tab="events">自然事件</button>
+        <button type="button" class="tab-btn" data-v2-tab="world">天氣復育</button>
+        <button type="button" class="tab-btn" data-v2-tab="contest">隊伍競賽</button>
+      </div>
+
+      <div id="v2hub-content" class="quests-list" aria-live="polite"></div>
+    </div>
+  </div>
+
   <!-- 依序載入：MapLibre GL JS → Three.js → Firebase SDK → 設定檔 → 資料模組 → 主程式 -->
   <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
   <script src="https://unpkg.com/three@0.169.0/build/three.min.js"></script>
@@ -388,6 +423,7 @@
   <script src="js/bossManager.js"></script>
   <script src="js/questData.js"></script>
   <script src="js/playerData.js"></script>
+  <script src="js/v2Systems.js"></script>
   <script src="js/firebaseSync.js"></script>
   <script src="js/sound.js"></script>
   <script src="js/main.js"></script>
