@@ -115,7 +115,7 @@ window.GameConfig = {
       emoji: "🎨",
       price: 30,
       limitType: "none",
-      desc: "用最天然的植物磨碎而成，可以在背包（限環保背包）上作畫！發揮自己的創意！大家加油！獨一無二！"
+      desc: "用最天然的植物磨碎而成，可以在背包（限環保背包）上作畫！發揮自己的創意！大家加油！創作獨一無二的背包給大家欣賞！"
     },
     {
       id: "watering_can",
@@ -124,16 +124,16 @@ window.GameConfig = {
       price: 60,
       limitType: "daily",
       limitMax: 2,
-      desc: "在大樹旁邊使用吧！樹長大的速度會變快，到時收成就是你的！（跟大家一起澆水，樹會開滿花！每日限購 2）"
+      desc: "在大樹旁邊使用吧！樹長大的速度會變快，到時收成就是你的！（跟大家一起澆水，樹會愈來愈大！每日限購 2）"
     },
     {
-      id: "sweet_fruit",
-      name: "清甜果實",
-      emoji: "🍑",
+      id: "acorn",
+      name: "青剛櫟",
+      emoji: "🌰",
       price: 60,
       limitType: "daily",
       limitMax: 3,
-      desc: "經過陽光照射，超級好吃！熊熊動物們的最愛！如果能吃的話，友情會加比較多！（每日限購 3）"
+      desc: "酸酸甜甜超好吃！熊熊們的最愛！給熊吃的話，友好度會成長得比較快！（每日限購 3）"
     }
   ],
   materials: [
