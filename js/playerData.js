@@ -34,7 +34,16 @@ window.PlayerData = (function () {
       foods: createDefaultFoods(),
       collectedTrees: {},
       treeGrowthCounts: {},
+      myTreeWaterContributions: {},
       dailyWateredTrees: {},
+      wardrobe: {
+        unlockedOutfits: ["basic_tee"],
+        equippedOutfit: "basic_tee",
+        unlockedBags: ["basic_bag", "eco_bag"],
+        equippedBag: "basic_bag",
+        customBagColor: "#74c69d",
+        customBagName: "我的彩繪環保袋"
+      },
       shopInventory: {},
       shopDailyBought: {},
       shopOnceBought: {},
@@ -312,9 +321,33 @@ window.PlayerData = (function () {
   /**
    * 檢查並執行每日任務 04:00 重置
    */
+  function applyExpToPlayer(player, amount) {
+    if (!amount || amount <= 0) return false;
+    player.level = player.level || 1;
+    player.exp = (player.exp || 0) + amount;
+    let leveledUp = false;
+    while (player.exp >= player.level * 100) {
+      player.exp -= player.level * 100;
+      player.level += 1;
+      leveledUp = true;
+    }
+    return leveledUp;
+  }
+
+  function getTaiwanBiweeklyKey() {
+    const taiwanNowMs = Date.now() + 8 * 60 * 60 * 1000;
+    const mondayEpochMs = 4 * 24 * 60 * 60 * 1000;
+    const twoWeeksMs = 14 * 24 * 60 * 60 * 1000;
+    const cycleIndex = Math.floor((taiwanNowMs - mondayEpochMs) / twoWeeksMs);
+    return "biweek-" + cycleIndex;
+  }
+
   function ensureDailyReset() {
     const current = load();
     const todayKey = getTaiwanDailyKey();
+    const biweeklyKey = getTaiwanBiweeklyKey();
+    let changed = false;
+
     if (current.dailyResetKey !== todayKey) {
       current.dailyResetKey = todayKey;
       current.dailySteps = 0;
@@ -324,6 +357,34 @@ window.PlayerData = (function () {
       current.dailyWateredTrees = {};
       current.dailyProgress = {};
       current.dailyClaimed = {};
+      changed = true;
+    }
+
+    if (current.treeBiweeklyKey !== biweeklyKey) {
+      const contribs = current.myTreeWaterContributions || {};
+      let totalWaters = 0;
+      Object.keys(contribs).forEach(function (k) {
+        totalWaters += (contribs[k] || 0);
+      });
+      if (current.treeBiweeklyKey && totalWaters > 0) {
+        const rewardFruits = Math.max(1, totalWaters);
+        const rewardExp = totalWaters * 10;
+        current.foods = Object.assign({}, current.foods || {});
+        current.foods.fruit = (current.foods.fruit || 0) + rewardFruits;
+        applyExpToPlayer(current, rewardExp);
+        current.pendingBiweeklyTreeReward = {
+          waters: totalWaters,
+          fruits: rewardFruits,
+          exp: rewardExp
+        };
+      }
+      current.treeBiweeklyKey = biweeklyKey;
+      current.treeGrowthCounts = {};
+      current.myTreeWaterContributions = {};
+      changed = true;
+    }
+
+    if (changed) {
       return save(current);
     }
     return current;
@@ -594,8 +655,71 @@ window.PlayerData = (function () {
 
     current.dailyWateredTrees[treeId] = true;
     current.treeGrowthCounts[treeId] = (current.treeGrowthCounts[treeId] || 0) + 1;
+    current.myTreeWaterContributions = Object.assign({}, current.myTreeWaterContributions || {});
+    current.myTreeWaterContributions[treeId] = (current.myTreeWaterContributions[treeId] || 0) + 1;
+    applyExpToPlayer(current, 15);
     const saved = save(current);
     return { ok: true, player: saved, info: getTreeGrowthInfo(treeId) };
+  }
+
+  function testWaterTree(treeId, amount) {
+    const current = ensureDailyReset();
+    const addAmt = amount || 10;
+    current.treeGrowthCounts = Object.assign({}, current.treeGrowthCounts || {});
+    current.treeGrowthCounts[treeId] = (current.treeGrowthCounts[treeId] || 0) + addAmt;
+    current.myTreeWaterContributions = Object.assign({}, current.myTreeWaterContributions || {});
+    current.myTreeWaterContributions[treeId] = (current.myTreeWaterContributions[treeId] || 0) + addAmt;
+    const saved = save(current);
+    return { ok: true, player: saved, info: getTreeGrowthInfo(treeId) };
+  }
+
+  function addExp(amount) {
+    const current = ensureDailyReset();
+    const leveledUp = applyExpToPlayer(current, amount);
+    return { player: save(current), leveledUp: leveledUp };
+  }
+
+  function equipOutfit(outfitId) {
+    const current = ensureDailyReset();
+    current.wardrobe = Object.assign({ unlockedOutfits: ["basic_tee"], unlockedBags: ["basic_bag", "eco_bag"] }, current.wardrobe || {});
+    if (current.wardrobe.unlockedOutfits.indexOf(outfitId) === -1) {
+      current.wardrobe.unlockedOutfits.push(outfitId);
+    }
+    current.wardrobe.equippedOutfit = outfitId;
+    return save(current);
+  }
+
+  function equipBag(bagId) {
+    const current = ensureDailyReset();
+    current.wardrobe = Object.assign({ unlockedOutfits: ["basic_tee"], unlockedBags: ["basic_bag", "eco_bag"] }, current.wardrobe || {});
+    if (current.wardrobe.unlockedBags.indexOf(bagId) === -1) {
+      current.wardrobe.unlockedBags.push(bagId);
+    }
+    current.wardrobe.equippedBag = bagId;
+    return save(current);
+  }
+
+  function craftCustomBag(name, color) {
+    const current = ensureDailyReset();
+    current.wardrobe = Object.assign({ unlockedOutfits: ["basic_tee"], unlockedBags: ["basic_bag", "eco_bag"] }, current.wardrobe || {});
+    if (current.wardrobe.unlockedBags.indexOf("custom_bag") === -1) {
+      current.wardrobe.unlockedBags.push("custom_bag");
+    }
+    current.wardrobe.customBagName = name || "我的彩繪環保袋";
+    current.wardrobe.customBagColor = color || "#74c69d";
+    current.wardrobe.equippedBag = "custom_bag";
+    applyExpToPlayer(current, 30);
+    return save(current);
+  }
+
+  function consumeBiweeklyTreeReward() {
+    const current = ensureDailyReset();
+    const reward = current.pendingBiweeklyTreeReward || null;
+    if (reward) {
+      delete current.pendingBiweeklyTreeReward;
+      save(current);
+    }
+    return reward;
   }
 
   /**
@@ -633,6 +757,12 @@ window.PlayerData = (function () {
     collectTreeFruit: collectTreeFruit,
     getTreeGrowthInfo: getTreeGrowthInfo,
     waterTree: waterTree,
+    testWaterTree: testWaterTree,
+    addExp: addExp,
+    equipOutfit: equipOutfit,
+    equipBag: equipBag,
+    craftCustomBag: craftCustomBag,
+    consumeBiweeklyTreeReward: consumeBiweeklyTreeReward,
     getAffectionLabel: getAffectionLabel,
     reset: reset
   };

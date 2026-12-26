@@ -1399,6 +1399,7 @@
         this.renderer.autoClear = false;
       },
       rebuildTrees: function () {
+        window._threeTreesLayer = this;
         while (this.treeGroup.children.length > 0) {
           this.treeGroup.remove(this.treeGroup.children[0]);
         }
@@ -1411,9 +1412,24 @@
         this.origin = window.maplibregl.MercatorCoordinate.fromLngLat([c.lng, c.lat], 0);
         this.scale = this.origin.meterInMercatorCoordinateUnits();
 
+        const bossGj = (window.BossManager && window.BossManager.getGeoJsonForBounds)
+          ? window.BossManager.getGeoJsonForBounds(this.map.getBounds(), 600)
+          : { features: [] };
+        const bossFeatures = bossGj.features || [];
+
         for (let i = 0; i < gj.features.length; i++) {
           const feat = gj.features[i];
           const coords = feat.geometry.coordinates;
+          let nearBoss = false;
+          for (let b = 0; b < bossFeatures.length; b++) {
+            const bc = bossFeatures[b].geometry && bossFeatures[b].geometry.coordinates;
+            if (bc && Math.abs(coords[0] - bc[0]) < 0.0006 && Math.abs(coords[1] - bc[1]) < 0.0006) {
+              nearBoss = true;
+              break;
+            }
+          }
+          if (nearBoss) continue;
+
           const treeId = feat.properties && feat.properties.id;
           const stageNum = treeId ? playerStore.getTreeGrowthInfo(treeId).currentStage.stage : 1;
           const mc = window.maplibregl.MercatorCoordinate.fromLngLat([coords[0], coords[1]], 0);
@@ -1571,6 +1587,21 @@
 
       if (key === "shop") {
         openShopModal();
+        return;
+      }
+
+      if (key === "backpack") {
+        openBackpackModal();
+        return;
+      }
+
+      if (key === "wardrobe") {
+        openWardrobeModal();
+        return;
+      }
+
+      if (key === "workshop") {
+        openWorkshopModal();
         return;
       }
 
@@ -2702,8 +2733,29 @@
       }
       currentPlayer = res.player;
       renderTreeModal();
+      if (window._threeTreesLayer) {
+        window._threeTreesLayer.rebuildTrees();
+        if (window._threeTreesLayer.map) window._threeTreesLayer.map.triggerRepaint();
+      }
       if (treeResultMsg) {
         treeResultMsg.textContent = "💧 澆水成功！目前為「" + res.info.currentStage.name + "」（累積 " + res.info.waters + " 次）";
+      }
+    });
+  }
+
+  const treeTestWaterBtn = document.getElementById("tree-test-water-btn");
+  if (treeTestWaterBtn) {
+    treeTestWaterBtn.addEventListener("click", function () {
+      if (!activeTree) return;
+      const res = playerStore.testWaterTree(activeTree.id, 10);
+      currentPlayer = res.player;
+      renderTreeModal();
+      if (window._threeTreesLayer) {
+        window._threeTreesLayer.rebuildTrees();
+        if (window._threeTreesLayer.map) window._threeTreesLayer.map.triggerRepaint();
+      }
+      if (treeResultMsg) {
+        treeResultMsg.textContent = "🧪 測試澆水 +10！目前為「" + res.info.currentStage.name + "」（累積 " + res.info.waters + " 次）";
       }
     });
   }
@@ -2731,9 +2783,192 @@
     });
   }
 
+  const backpackModal = document.getElementById("backpack-modal");
+  const closeBackpackBtn = document.getElementById("close-backpack-btn");
+  const backpackContent = document.getElementById("backpack-content");
+
+  function renderBackpack() {
+    if (!backpackContent) return;
+    currentPlayer = playerStore.ensureDailyReset();
+    const foods = currentPlayer.foods || {};
+    const mats = currentPlayer.materials || {};
+    const shopItems = currentPlayer.shopInventory || {};
+    const rows = [
+      { icon: "💧", name: "淨化券", count: currentPlayer.purifyTickets || 0, desc: "可立即參與淨化污染怪" },
+      { icon: "🎡", name: "步數轉盤資格", count: currentPlayer.wheelTickets || 0, desc: "可在圖鑑/轉盤抽取新夥伴" },
+      { icon: "🌿", name: "青剛櫟 / 樹果", count: foods.fruit || 0, desc: "酸甜好吃，熊熊的最愛" },
+      { icon: "🌾", name: "穀物", count: foods.grain || 0, desc: "適合草食與雜食性動物" },
+      { icon: "🍖", name: "肉類", count: foods.meat || 0, desc: "適合肉食性動物" },
+      { icon: "🐟", name: "魚類", count: foods.fish || 0, desc: "適合水鳥與漁獵動物" },
+      { icon: "🍃", name: "自然精華", count: mats.essence || 0, desc: "送回自然獲得的培養材料" },
+      { icon: "🌸", name: "生命花粉", count: mats.pollen || 0, desc: "提升動物親密度的材料" },
+      { icon: "💧", name: "清泉結晶", count: mats.crystal || 0, desc: "淨化與培養材料" },
+      { icon: "🌱", name: "成長種子", count: mats.seed || 0, desc: "促進成長的珍貴種子" }
+    ];
+    Object.keys(shopItems).forEach(function (k) {
+      if (shopItems[k] > 0) {
+        rows.push({ icon: "🎁", name: k, count: shopItems[k], desc: "商店購買的道具" });
+      }
+    });
+    backpackContent.innerHTML = rows.map(function (r) {
+      return '<div class="quest-card">' +
+        '<div class="quest-card__top"><div class="quest-card__title">' + r.icon + ' ' + r.name + '</div>' +
+        '<span class="quest-card__reward">× ' + r.count + '</span></div>' +
+        '<div class="quest-card__desc">' + r.desc + '</div></div>';
+    }).join("");
+  }
+
+  function openBackpackModal() {
+    renderBackpack();
+    if (backpackModal) backpackModal.hidden = false;
+  }
+
+  function closeBackpackModal() {
+    if (backpackModal) backpackModal.hidden = true;
+  }
+
+  if (closeBackpackBtn) closeBackpackBtn.addEventListener("click", closeBackpackModal);
+  if (backpackModal) {
+    backpackModal.addEventListener("click", function (e) {
+      if (e.target === backpackModal) closeBackpackModal();
+    });
+  }
+
+  const wardrobeModal = document.getElementById("wardrobe-modal");
+  const closeWardrobeBtn = document.getElementById("close-wardrobe-btn");
+  const wardrobeContent = document.getElementById("wardrobe-content");
+
+  const OUTFIT_CATALOG = [
+    { id: "basic_tee", icon: "👕", name: "普通探索服", desc: "輕便好走的日常運動服飾" },
+    { id: "bear_suit", icon: "🐻", name: "臺灣黑熊連身裝", desc: "與熊熊培養友情度即可穿上的可愛動物裝" },
+    { id: "deer_suit", icon: "🦌", name: "梅花鹿森林裝", desc: "森林探索成就解鎖的動物造型服" },
+    { id: "owl_suit", icon: "🦉", name: "領角鴞夜行裝", desc: "夜間探索夥伴專屬的動物造型服" }
+  ];
+
+  const BAG_CATALOG = [
+    { id: "basic_bag", icon: "🎒", name: "普通背包", desc: "經典實用的雙肩探索背包" },
+    { id: "eco_bag", icon: "🛍️", name: "自然環保袋", desc: "愛護地球的輕便環保袋" },
+    { id: "custom_bag", icon: "🎨", name: "工作坊自訂背包", desc: "用天然染料創作的獨一無二背包" }
+  ];
+
+  function renderWardrobe() {
+    if (!wardrobeContent) return;
+    currentPlayer = playerStore.ensureDailyReset();
+    const w = currentPlayer.wardrobe || {};
+    const expNeed = (currentPlayer.level || 1) * 100;
+    let html = '<div class="quest-card"><div class="quest-card__top">' +
+      '<div class="quest-card__title">⭐ 玩家等級 Lv.' + (currentPlayer.level || 1) + '</div>' +
+      '<span class="quest-card__reward">EXP ' + (currentPlayer.exp || 0) + ' / ' + expNeed + '</span></div>' +
+      '<div class="quest-card__desc">澆水、餵食寵物、淨化污染怪與製作背包都能獲得經驗值升級！</div></div>';
+
+    html += '<div class="form-label" style="margin-top:8px;">👕 服裝樣式（點擊切換）</div>';
+    OUTFIT_CATALOG.forEach(function (o) {
+      const equipped = w.equippedOutfit === o.id;
+      html += '<div class="quest-card"><div class="quest-card__top">' +
+        '<div class="quest-card__title">' + o.icon + ' ' + o.name + '</div>' +
+        '<button type="button" class="action-btn ' + (equipped ? 'action-btn--save' : 'action-btn--soft') + '" data-equip-outfit="' + o.id + '">' +
+        (equipped ? '✅ 穿戴中' : '換上') + '</button></div>' +
+        '<div class="quest-card__desc">' + o.desc + '</div></div>';
+    });
+
+    html += '<div class="form-label" style="margin-top:8px;">🎒 背包樣式（點擊切換）</div>';
+    BAG_CATALOG.forEach(function (b) {
+      const equipped = w.equippedBag === b.id;
+      const label = (b.id === "custom_bag" && w.customBagName) ? w.customBagName : b.name;
+      html += '<div class="quest-card"><div class="quest-card__top">' +
+        '<div class="quest-card__title">' + b.icon + ' ' + label + '</div>' +
+        '<button type="button" class="action-btn ' + (equipped ? 'action-btn--save' : 'action-btn--soft') + '" data-equip-bag="' + b.id + '">' +
+        (equipped ? '✅ 裝備中' : '背上') + '</button></div>' +
+        '<div class="quest-card__desc">' + b.desc + '</div></div>';
+    });
+
+    wardrobeContent.innerHTML = html;
+    wardrobeContent.querySelectorAll("[data-equip-outfit]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        currentPlayer = playerStore.equipOutfit(btn.getAttribute("data-equip-outfit"));
+        renderWardrobe();
+      });
+    });
+    wardrobeContent.querySelectorAll("[data-equip-bag]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        currentPlayer = playerStore.equipBag(btn.getAttribute("data-equip-bag"));
+        renderWardrobe();
+      });
+    });
+  }
+
+  function openWardrobeModal() {
+    renderWardrobe();
+    if (wardrobeModal) wardrobeModal.hidden = false;
+  }
+  function closeWardrobeModal() {
+    if (wardrobeModal) wardrobeModal.hidden = true;
+  }
+  if (closeWardrobeBtn) closeWardrobeBtn.addEventListener("click", closeWardrobeModal);
+  if (wardrobeModal) {
+    wardrobeModal.addEventListener("click", function (e) {
+      if (e.target === wardrobeModal) closeWardrobeModal();
+    });
+  }
+
+  const workshopModal = document.getElementById("workshop-modal");
+  const closeWorkshopBtn = document.getElementById("close-workshop-btn");
+  const workshopContent = document.getElementById("workshop-content");
+
+  function renderWorkshop() {
+    if (!workshopContent) return;
+    currentPlayer = playerStore.ensureDailyReset();
+    const w = currentPlayer.wardrobe || {};
+    const curName = w.customBagName || "我的彩繪環保袋";
+    const curColor = w.customBagColor || "#74c69d";
+    workshopContent.innerHTML =
+      '<div class="quest-card">' +
+      '<div class="quest-card__top"><div class="quest-card__title">🎨 創作獨一無二的背包</div></div>' +
+      '<div class="quest-card__desc">使用天然染料替自己的環保袋調色與命名，完成後可獲得 +30 EXP 並自動裝備！</div>' +
+      '<div style="margin-top:10px;display:flex;flex-direction:column;gap:8px;">' +
+      '<input id="workshop-bag-name" type="text" class="text-input" value="' + curName + '" placeholder="輸入背包名稱" />' +
+      '<label style="display:flex;align-items:center;gap:8px;">選擇天然染料顏色：<input id="workshop-bag-color" type="color" value="' + curColor + '" /></label>' +
+      '<button type="button" id="workshop-craft-btn" class="action-btn action-btn--save">✨ 完成創作並裝備 (+30 EXP)</button>' +
+      '</div></div>';
+
+    const craftBtn = document.getElementById("workshop-craft-btn");
+    if (craftBtn) {
+      craftBtn.addEventListener("click", function () {
+        const nameEl = document.getElementById("workshop-bag-name");
+        const colorEl = document.getElementById("workshop-bag-color");
+        currentPlayer = playerStore.craftCustomBag(nameEl ? nameEl.value.trim() : curName, colorEl ? colorEl.value : curColor);
+        renderPlayerBar();
+        closeWorkshopModal();
+        showRewardPopup("🎨 創作完成！", "已製作「" + (currentPlayer.wardrobe.customBagName) + "」並獲得 +30 EXP！");
+      });
+    }
+  }
+
+  function openWorkshopModal() {
+    renderWorkshop();
+    if (workshopModal) workshopModal.hidden = false;
+  }
+  function closeWorkshopModal() {
+    if (workshopModal) workshopModal.hidden = true;
+  }
+  if (closeWorkshopBtn) closeWorkshopBtn.addEventListener("click", closeWorkshopModal);
+  if (workshopModal) {
+    workshopModal.addEventListener("click", function (e) {
+      if (e.target === workshopModal) closeWorkshopModal();
+    });
+  }
+
   // 啟動初始化
   initCountyOptions();
   renderPlayerBar();
   initBackgroundMap();
+
+  const biweeklyReward = playerStore.consumeBiweeklyTreeReward();
+  if (biweeklyReward) {
+    showRewardPopup(
+      "🌳 兩週大樹結算獎勵！",
+      "感謝你上期幫忙澆水 " + biweeklyReward.waters + " 次！獲得樹果 ×" + biweeklyReward.fruits + " 與 +" + biweeklyReward.exp + " EXP！"
+    );
+  }
 })();
 

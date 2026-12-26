@@ -73,9 +73,19 @@
           <span class="btn-label">商店</span>
         </button>
 
-        <button type="button" class="menu-btn menu-btn--secondary" data-menu-key="v2hub">
-          <span class="btn-icon" aria-hidden="true">🌍</span>
-          <span class="btn-label">生態V2</span>
+        <button type="button" class="menu-btn menu-btn--secondary" data-menu-key="backpack">
+          <span class="btn-icon" aria-hidden="true">🎒</span>
+          <span class="btn-label">背包</span>
+        </button>
+
+        <button type="button" class="menu-btn menu-btn--secondary" data-menu-key="wardrobe">
+          <span class="btn-icon" aria-hidden="true">👕</span>
+          <span class="btn-label">換裝</span>
+        </button>
+
+        <button type="button" class="menu-btn menu-btn--secondary" data-menu-key="workshop">
+          <span class="btn-icon" aria-hidden="true">🎨</span>
+          <span class="btn-label">工作坊</span>
         </button>
 
         <button type="button" class="menu-btn menu-btn--secondary" data-menu-key="settings">
@@ -430,9 +440,43 @@
 
       <div class="modal-actions">
         <button type="button" id="tree-water-btn" class="action-btn action-btn--save">🚿 幫大樹澆水（每日限 1 次）</button>
+        <button type="button" id="tree-test-water-btn" class="action-btn action-btn--soft">🧪 測試澆水 (+10 次)</button>
         <button type="button" id="tree-harvest-btn" class="action-btn action-btn--soft">🍎 採集果實（50m 內）</button>
       </div>
       <div id="tree-result-msg" class="pet-interaction-msg" aria-live="polite"></div>
+    </div>
+  </div>
+
+  <!-- 背包彈窗 -->
+  <div id="backpack-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="backpack-modal-title" hidden>
+    <div class="modal-card modal-card--wide">
+      <div class="modal-header">
+        <h2 id="backpack-modal-title" class="modal-title">🎒 我的背包</h2>
+        <button type="button" id="close-backpack-btn" class="modal-close-btn" aria-label="關閉背包">✕</button>
+      </div>
+      <div id="backpack-content" class="quests-list" aria-live="polite"></div>
+    </div>
+  </div>
+
+  <!-- 人物換裝彈窗 -->
+  <div id="wardrobe-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="wardrobe-modal-title" hidden>
+    <div class="modal-card modal-card--wide">
+      <div class="modal-header">
+        <h2 id="wardrobe-modal-title" class="modal-title">👕 人物服裝與背包</h2>
+        <button type="button" id="close-wardrobe-btn" class="modal-close-btn" aria-label="關閉換裝">✕</button>
+      </div>
+      <div id="wardrobe-content" class="quests-list" aria-live="polite"></div>
+    </div>
+  </div>
+
+  <!-- 工作坊彈窗 -->
+  <div id="workshop-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="workshop-modal-title" hidden>
+    <div class="modal-card modal-card--wide">
+      <div class="modal-header">
+        <h2 id="workshop-modal-title" class="modal-title">🎨 自然工作坊</h2>
+        <button type="button" id="close-workshop-btn" class="modal-close-btn" aria-label="關閉工作坊">✕</button>
+      </div>
+      <div id="workshop-content" class="quests-list" aria-live="polite"></div>
     </div>
   </div>
 
