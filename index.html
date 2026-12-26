@@ -11,6 +11,21 @@
   <link rel="stylesheet" href="css/style.css" />
 </head>
 <body>
+  <!-- 未登入時顯示的首頁與登入提示 -->
+  <div id="login-gate-overlay" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="login-gate-title" style="z-index:9999;background:linear-gradient(160deg,rgba(232,248,236,0.97),rgba(205,238,215,0.97));">
+    <div class="modal-card" style="text-align:center;max-width:420px;padding:32px 24px;">
+      <div style="font-size:3rem;margin-bottom:8px;">🌿</div>
+      <h1 id="login-gate-title" class="modal-title" style="justify-content:center;font-size:1.6rem;">臺灣自然探索世界</h1>
+      <p style="color:#3e5c47;margin:12px 0 22px;line-height:1.6;">
+        請先登入 Google 帳號，即可進入臺灣生態地圖、培養動物夥伴並自動同步你的遊戲進度！
+      </p>
+      <button type="button" id="gate-login-btn" class="action-btn action-btn--save" style="width:100%;font-size:1.05rem;padding:14px;">
+        🔐 使用 Google 帳號登入開始遊戲
+      </button>
+      <div id="gate-login-msg" class="pet-interaction-msg" style="margin-top:12px;" aria-live="polite"></div>
+    </div>
+  </div>
+
   <!-- 全螢幕地圖背景（Pikmin Bloom 風格） -->
   <div id="taiwan-map" class="bg-map" aria-label="臺灣探索地圖"></div>
 

@@ -2970,5 +2970,40 @@
       "感謝你上期幫忙澆水 " + biweeklyReward.waters + " 次！獲得樹果 ×" + biweeklyReward.fruits + " 與 +" + biweeklyReward.exp + " EXP！"
     );
   }
+  const loginGateOverlay = document.getElementById("login-gate-overlay");
+  const gateLoginBtn = document.getElementById("gate-login-btn");
+  const gateLoginMsg = document.getElementById("gate-login-msg");
+
+  function updateLoginGate(user) {
+    if (!loginGateOverlay) return;
+    loginGateOverlay.hidden = Boolean(user);
+  }
+
+  if (window.firebase && typeof window.firebase.auth === "function") {
+    try {
+      window.firebase.auth().onAuthStateChanged(function (user) {
+        updateLoginGate(user);
+      });
+    } catch (e) {
+      // ignore if firebase not initialized yet
+    }
+  }
+
+  if (gateLoginBtn) {
+    gateLoginBtn.addEventListener("click", async function () {
+      if (!window.FirebaseSync || !window.FirebaseSync.signInWithGoogle) {
+        if (gateLoginMsg) gateLoginMsg.textContent = "雲端登入模組尚未就緒，請稍後再試。";
+        return;
+      }
+      if (gateLoginMsg) gateLoginMsg.textContent = "正在開啟 Google 登入視窗...";
+      const res = await window.FirebaseSync.signInWithGoogle();
+      if (!res || !res.ok) {
+        if (gateLoginMsg) gateLoginMsg.textContent = (res && res.message) ? res.message : "登入失敗，請再試一次。";
+        return;
+      }
+      if (gateLoginMsg) gateLoginMsg.textContent = "";
+      updateLoginGate(res.user);
+    });
+  }
 })();
 
