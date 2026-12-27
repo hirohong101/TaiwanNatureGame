@@ -42,7 +42,8 @@ window.PlayerData = (function () {
         unlockedBags: ["basic_bag", "eco_bag"],
         equippedBag: "basic_bag",
         customBagColor: "#74c69d",
-        customBagName: "我的彩繪環保袋"
+        customBagName: "我的彩繪環保袋",
+        customBagGrid: null
       },
       shopInventory: {},
       shopDailyBought: {},
@@ -699,7 +700,7 @@ window.PlayerData = (function () {
     return save(current);
   }
 
-  function craftCustomBag(name, color) {
+  function craftCustomBag(name, color, grid) {
     const current = ensureDailyReset();
     current.wardrobe = Object.assign({ unlockedOutfits: ["basic_tee"], unlockedBags: ["basic_bag", "eco_bag"] }, current.wardrobe || {});
     if (current.wardrobe.unlockedBags.indexOf("custom_bag") === -1) {
@@ -707,6 +708,9 @@ window.PlayerData = (function () {
     }
     current.wardrobe.customBagName = name || "我的彩繪環保袋";
     current.wardrobe.customBagColor = color || "#74c69d";
+    if (Array.isArray(grid) && grid.length === 576) {
+      current.wardrobe.customBagGrid = grid.slice();
+    }
     current.wardrobe.equippedBag = "custom_bag";
     applyExpToPlayer(current, 30);
     return save(current);

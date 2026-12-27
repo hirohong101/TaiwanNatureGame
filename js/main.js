@@ -1499,6 +1499,9 @@
         style: "https://tiles.openfreemap.org/styles/liberty",
         center: [coords[1], coords[0]],
         zoom: 13,
+        minZoom: 7,
+        maxZoom: 18,
+        maxBounds: [[118.0, 21.5], [122.5, 25.6]],
         pitch: 45
       });
       maplibreMap.addControl(new window.maplibregl.NavigationControl(), "top-right");
@@ -2921,22 +2924,90 @@
     const w = currentPlayer.wardrobe || {};
     const curName = w.customBagName || "我的彩繪環保袋";
     const curColor = w.customBagColor || "#74c69d";
+    const gridData = (Array.isArray(w.customBagGrid) && w.customBagGrid.length === 576)
+      ? w.customBagGrid.slice()
+      : new Array(576).fill("#ffffff");
+
+    const swatches = ["#2d6a4f", "#74c69d", "#8d5524", "#4ea8de", "#ff758f", "#ffd166", "#ffffff"];
+
     workshopContent.innerHTML =
       '<div class="quest-card">' +
-      '<div class="quest-card__top"><div class="quest-card__title">🎨 創作獨一無二的背包</div></div>' +
-      '<div class="quest-card__desc">使用天然染料替自己的環保袋調色與命名，完成後可獲得 +30 EXP 並自動裝備！</div>' +
-      '<div style="margin-top:10px;display:flex;flex-direction:column;gap:8px;">' +
+      '<div class="quest-card__top"><div class="quest-card__title">🎨 24×24 彩繪環保袋</div></div>' +
+      '<div class="quest-card__desc">點擊或拖曳下方 24×24 方格自由填色，創作獨一無二的環保袋（完成可獲得 +30 EXP）！</div>' +
+      '<div style="margin-top:10px;display:flex;flex-direction:column;gap:10px;">' +
       '<input id="workshop-bag-name" type="text" class="text-input" value="' + curName + '" placeholder="輸入背包名稱" />' +
-      '<label style="display:flex;align-items:center;gap:8px;">選擇天然染料顏色：<input id="workshop-bag-color" type="color" value="' + curColor + '" /></label>' +
+      '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
+      '<span>畫筆顏色：</span>' +
+      '<input id="workshop-bag-color" type="color" value="' + curColor + '" />' +
+      swatches.map(function (c) {
+        return '<button type="button" data-swatch="' + c + '" style="width:24px;height:24px;border-radius:6px;border:1.5px solid #999;background:' + c + ';cursor:pointer;" title="' + (c === "#ffffff" ? "橡皮擦(白色)" : c) + '"></button>';
+      }).join("") +
+      '<button type="button" id="workshop-clear-btn" class="action-btn action-btn--soft" style="padding:4px 10px;font-size:0.85rem;">🧹 清空</button>' +
+      '</div>' +
+      '<div id="workshop-pixel-grid" style="display:grid;grid-template-columns:repeat(24,1fr);width:100%;max-width:336px;aspect-ratio:1/1;margin:0 auto;border:2px solid #86bd92;background:#fff;touch-action:none;user-select:none;">' +
+      gridData.map(function (col, idx) {
+        return '<div data-px="' + idx + '" style="background:' + col + ';border:0.5px solid rgba(0,0,0,0.06);cursor:crosshair;"></div>';
+      }).join("") +
+      '</div>' +
       '<button type="button" id="workshop-craft-btn" class="action-btn action-btn--save">✨ 完成創作並裝備 (+30 EXP)</button>' +
       '</div></div>';
+
+    const colorInput = document.getElementById("workshop-bag-color");
+    const gridEl = document.getElementById("workshop-pixel-grid");
+    let isDrawing = false;
+
+    function paintCell(cell) {
+      if (!cell || !cell.hasAttribute("data-px")) return;
+      const idx = Number(cell.getAttribute("data-px"));
+      const col = colorInput ? colorInput.value : curColor;
+      gridData[idx] = col;
+      cell.style.background = col;
+    }
+
+    workshopContent.querySelectorAll("[data-swatch]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        if (colorInput) colorInput.value = btn.getAttribute("data-swatch");
+      });
+    });
+
+    const clearBtn = document.getElementById("workshop-clear-btn");
+    if (clearBtn && gridEl) {
+      clearBtn.addEventListener("click", function () {
+        for (let i = 0; i < 576; i++) gridData[i] = "#ffffff";
+        gridEl.querySelectorAll("[data-px]").forEach(function (c) {
+          c.style.background = "#ffffff";
+        });
+      });
+    }
+
+    if (gridEl) {
+      gridEl.addEventListener("mousedown", function (e) {
+        isDrawing = true;
+        paintCell(e.target);
+      });
+      gridEl.addEventListener("mousemove", function (e) {
+        if (isDrawing) paintCell(e.target);
+      });
+      window.addEventListener("mouseup", function () { isDrawing = false; });
+      gridEl.addEventListener("touchstart", function (e) {
+        const t = e.touches[0];
+        if (t) paintCell(document.elementFromPoint(t.clientX, t.clientY));
+      }, { passive: true });
+      gridEl.addEventListener("touchmove", function (e) {
+        const t = e.touches[0];
+        if (t) paintCell(document.elementFromPoint(t.clientX, t.clientY));
+      }, { passive: true });
+    }
 
     const craftBtn = document.getElementById("workshop-craft-btn");
     if (craftBtn) {
       craftBtn.addEventListener("click", function () {
         const nameEl = document.getElementById("workshop-bag-name");
-        const colorEl = document.getElementById("workshop-bag-color");
-        currentPlayer = playerStore.craftCustomBag(nameEl ? nameEl.value.trim() : curName, colorEl ? colorEl.value : curColor);
+        currentPlayer = playerStore.craftCustomBag(
+          nameEl ? nameEl.value.trim() : curName,
+          colorInput ? colorInput.value : curColor,
+          gridData
+        );
         renderPlayerBar();
         closeWorkshopModal();
         showRewardPopup("🎨 創作完成！", "已製作「" + (currentPlayer.wardrobe.customBagName) + "」並獲得 +30 EXP！");
