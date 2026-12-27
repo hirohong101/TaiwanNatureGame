@@ -2958,6 +2958,15 @@
     });
   }
 
+  const wardrobeMenuBtn = document.querySelector('[data-menu-key="wardrobe"]');
+  if (wardrobeMenuBtn) {
+    wardrobeMenuBtn.addEventListener("click", openWardrobeModal);
+  }
+  const workshopMenuBtn = document.querySelector('[data-menu-key="workshop"]');
+  if (workshopMenuBtn) {
+    workshopMenuBtn.addEventListener("click", openWorkshopModal);
+  }
+
   // 啟動初始化
   initCountyOptions();
   renderPlayerBar();
