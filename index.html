@@ -8,9 +8,10 @@
   <title>TaiwanNatureGame｜臺灣自然生態探索遊戲</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" />
-  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/style.css?v=20270101" />
 </head>
 <body>
+  <button type="button" id="toggle-hud-btn" class="action-btn action-btn--soft" style="position:fixed;bottom:14px;right:14px;z-index:20;pointer-events:auto;box-shadow:0 4px 12px rgba(0,0,0,0.18);">🗺️ 隱藏選單</button>
   <!-- 未登入時顯示的首頁與登入提示 -->
   <div id="login-gate-overlay" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="login-gate-title" style="z-index:9999;background:linear-gradient(160deg,rgba(232,248,236,0.97),rgba(205,238,215,0.97));">
     <div class="modal-card" style="text-align:center;max-width:420px;padding:32px 24px;">
@@ -510,10 +511,10 @@
   <script src="data/bosses.js"></script>
   <script src="js/bossManager.js"></script>
   <script src="js/questData.js"></script>
-  <script src="js/playerData.js?v=20261227b"></script>
+  <script src="js/playerData.js?v=20270101"></script>
   <script src="js/v2Systems.js"></script>
   <script src="js/firebaseSync.js"></script>
   <script src="js/sound.js"></script>
-  <script src="js/main.js?v=20261227b"></script>
+  <script src="js/main.js?v=20270101"></script>
 </body>
 </html>

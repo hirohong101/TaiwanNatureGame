@@ -1144,6 +1144,13 @@ body::after {
   border: 1.5px solid rgba(134, 189, 146, 0.35);
 }
 
+.game-shell.hud-collapsed .title-area,
+.game-shell.hud-collapsed .menu-nav,
+.game-shell.hud-collapsed .status-box,
+.game-shell.hud-collapsed .footer-info {
+  display: none !important;
+}
+
 
 
 

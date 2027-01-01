@@ -702,6 +702,11 @@ window.PlayerData = (function () {
 
   function craftCustomBag(name, color, grid) {
     const current = ensureDailyReset();
+    current.shopInventory = Object.assign({}, current.shopInventory || {});
+    if ((current.shopInventory.natural_dye || 0) < 1) {
+      return { ok: false, reason: "no_dye", player: current };
+    }
+    current.shopInventory.natural_dye -= 1;
     current.wardrobe = Object.assign({ unlockedOutfits: ["basic_tee"], unlockedBags: ["basic_bag", "eco_bag"] }, current.wardrobe || {});
     if (current.wardrobe.unlockedBags.indexOf("custom_bag") === -1) {
       current.wardrobe.unlockedBags.push("custom_bag");
@@ -713,7 +718,7 @@ window.PlayerData = (function () {
     }
     current.wardrobe.equippedBag = "custom_bag";
     applyExpToPlayer(current, 30);
-    return save(current);
+    return { ok: true, player: save(current) };
   }
 
   function consumeBiweeklyTreeReward() {

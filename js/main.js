@@ -2854,38 +2854,79 @@
     { id: "custom_bag", icon: "🎨", name: "工作坊自訂背包", desc: "用天然染料創作的獨一無二背包" }
   ];
 
+  let wardrobeTab = "outfit";
+
+  function renderBagThumb(w) {
+    if (Array.isArray(w.customBagGrid) && w.customBagGrid.length === 576) {
+      let cells = "";
+      for (let i = 0; i < 576; i++) {
+        cells += '<div style="background:' + w.customBagGrid[i] + ';"></div>';
+      }
+      return '<div style="display:grid;grid-template-columns:repeat(24,1fr);width:42px;height:42px;border-radius:8px;overflow:hidden;border:1.5px solid #86bd92;margin:0 auto;">' + cells + '</div>';
+    }
+    return '<div style="font-size:2rem;">🎨</div>';
+  }
+
   function renderWardrobe() {
     if (!wardrobeContent) return;
     currentPlayer = playerStore.ensureDailyReset();
     const w = currentPlayer.wardrobe || {};
     const expNeed = (currentPlayer.level || 1) * 100;
-    let html = '<div class="quest-card"><div class="quest-card__top">' +
-      '<div class="quest-card__title">⭐ 玩家等級 Lv.' + (currentPlayer.level || 1) + '</div>' +
-      '<span class="quest-card__reward">EXP ' + (currentPlayer.exp || 0) + ' / ' + expNeed + '</span></div>' +
-      '<div class="quest-card__desc">澆水、餵食寵物、淨化污染怪與製作背包都能獲得經驗值升級！</div></div>';
+    const curOutfit = OUTFIT_CATALOG.find(function (o) { return o.id === w.equippedOutfit; }) || OUTFIT_CATALOG[0];
+    const curBag = BAG_CATALOG.find(function (b) { return b.id === w.equippedBag; }) || BAG_CATALOG[0];
+    const curBagName = (curBag.id === "custom_bag" && w.customBagName) ? w.customBagName : curBag.name;
 
-    html += '<div class="form-label" style="margin-top:8px;">👕 服裝樣式（點擊切換）</div>';
-    OUTFIT_CATALOG.forEach(function (o) {
-      const equipped = w.equippedOutfit === o.id;
-      html += '<div class="quest-card"><div class="quest-card__top">' +
-        '<div class="quest-card__title">' + o.icon + ' ' + o.name + '</div>' +
-        '<button type="button" class="action-btn ' + (equipped ? 'action-btn--save' : 'action-btn--soft') + '" data-equip-outfit="' + o.id + '">' +
-        (equipped ? '✅ 穿戴中' : '換上') + '</button></div>' +
-        '<div class="quest-card__desc">' + o.desc + '</div></div>';
-    });
+    let html =
+      '<div style="background:linear-gradient(180deg,#e9f7ec 0%,#d2f0d9 100%);border-radius:18px;padding:18px 14px;text-align:center;border:1.5px solid rgba(134,189,146,0.45);margin-bottom:10px;">' +
+      '<div style="display:flex;justify-content:center;align-items:center;gap:18px;margin-bottom:8px;">' +
+      '<div style="font-size:3.4rem;line-height:1;">' + curOutfit.icon + '</div>' +
+      '<div style="display:flex;flex-direction:column;align-items:center;">' +
+      (curBag.id === "custom_bag" ? renderBagThumb(w) : '<div style="font-size:2.2rem;line-height:1;">' + curBag.icon + '</div>') +
+      '<span style="font-size:0.75rem;color:#3e5c47;margin-top:4px;">' + curBagName + '</span></div>' +
+      '</div>' +
+      '<div style="font-weight:700;color:#2e4a38;">' + curOutfit.name + '</div>' +
+      '<div style="font-size:0.82rem;color:#4a6b54;margin-top:4px;">⭐ Lv.' + (currentPlayer.level || 1) + ' · EXP ' + (currentPlayer.exp || 0) + ' / ' + expNeed + '</div>' +
+      '</div>';
 
-    html += '<div class="form-label" style="margin-top:8px;">🎒 背包樣式（點擊切換）</div>';
-    BAG_CATALOG.forEach(function (b) {
-      const equipped = w.equippedBag === b.id;
-      const label = (b.id === "custom_bag" && w.customBagName) ? w.customBagName : b.name;
-      html += '<div class="quest-card"><div class="quest-card__top">' +
-        '<div class="quest-card__title">' + b.icon + ' ' + label + '</div>' +
-        '<button type="button" class="action-btn ' + (equipped ? 'action-btn--save' : 'action-btn--soft') + '" data-equip-bag="' + b.id + '">' +
-        (equipped ? '✅ 裝備中' : '背上') + '</button></div>' +
-        '<div class="quest-card__desc">' + b.desc + '</div></div>';
-    });
+    html +=
+      '<div style="display:flex;gap:8px;margin-bottom:10px;">' +
+      '<button type="button" data-wtab="outfit" class="action-btn ' + (wardrobeTab === "outfit" ? "action-btn--save" : "action-btn--soft") + '" style="flex:1;">👕 服裝</button>' +
+      '<button type="button" data-wtab="bag" class="action-btn ' + (wardrobeTab === "bag" ? "action-btn--save" : "action-btn--soft") + '" style="flex:1;">🎒 背包</button>' +
+      '</div>';
+
+    html += '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;">';
+    if (wardrobeTab === "outfit") {
+      OUTFIT_CATALOG.forEach(function (o) {
+        const eq = w.equippedOutfit === o.id;
+        html +=
+          '<button type="button" data-equip-outfit="' + o.id + '" style="background:#fff;border:' + (eq ? "2.5px solid #3c9d5b" : "1.5px solid #dce8df") + ';border-radius:14px;padding:10px 6px;text-align:center;cursor:pointer;position:relative;">' +
+          (eq ? '<span style="position:absolute;top:4px;right:6px;font-size:0.8rem;">✅</span>' : '') +
+          '<div style="font-size:2rem;margin-bottom:4px;">' + o.icon + '</div>' +
+          '<div style="font-size:0.82rem;font-weight:700;color:#2e4a38;">' + o.name + '</div>' +
+          '</button>';
+      });
+    } else {
+      BAG_CATALOG.forEach(function (b) {
+        const eq = w.equippedBag === b.id;
+        const label = (b.id === "custom_bag" && w.customBagName) ? w.customBagName : b.name;
+        const iconHtml = (b.id === "custom_bag") ? renderBagThumb(w) : '<div style="font-size:2rem;">' + b.icon + '</div>';
+        html +=
+          '<button type="button" data-equip-bag="' + b.id + '" style="background:#fff;border:' + (eq ? "2.5px solid #3c9d5b" : "1.5px solid #dce8df") + ';border-radius:14px;padding:10px 6px;text-align:center;cursor:pointer;position:relative;">' +
+          (eq ? '<span style="position:absolute;top:4px;right:6px;font-size:0.8rem;">✅</span>' : '') +
+          '<div style="margin-bottom:4px;">' + iconHtml + '</div>' +
+          '<div style="font-size:0.82rem;font-weight:700;color:#2e4a38;">' + label + '</div>' +
+          '</button>';
+      });
+    }
+    html += '</div>';
 
     wardrobeContent.innerHTML = html;
+    wardrobeContent.querySelectorAll("[data-wtab]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        wardrobeTab = btn.getAttribute("data-wtab");
+        renderWardrobe();
+      });
+    });
     wardrobeContent.querySelectorAll("[data-equip-outfit]").forEach(function (btn) {
       btn.addEventListener("click", function () {
         currentPlayer = playerStore.equipOutfit(btn.getAttribute("data-equip-outfit"));
@@ -2921,6 +2962,32 @@
   function renderWorkshop() {
     if (!workshopContent) return;
     currentPlayer = playerStore.ensureDailyReset();
+    const inv = currentPlayer.shopInventory || {};
+    const hasEcoBag = (inv.eco_bag || 0) > 0 || Boolean(currentPlayer.shopOnceBought && currentPlayer.shopOnceBought.eco_bag);
+    const dyeCount = inv.natural_dye || 0;
+
+    if (!hasEcoBag || dyeCount < 1) {
+      workshopContent.innerHTML =
+        '<div class="quest-card" style="text-align:center;padding:20px 14px;">' +
+        '<div style="font-size:2.4rem;margin-bottom:8px;">🛍️🎨</div>' +
+        '<div class="quest-card__title" style="justify-content:center;margin-bottom:6px;">需要「環保袋」與「天然染料」</div>' +
+        '<div class="quest-card__desc" style="margin-bottom:14px;">' +
+        '在工作坊創作 24×24 彩繪環保袋，必須先擁有：<br>' +
+        '1. 🛍️ 環保袋：' + (hasEcoBag ? '✅ 已擁有' : '❌ 尚未購買') + '<br>' +
+        '2. 🎨 天然染料：目前 ' + dyeCount + ' 份（每次創作消耗 1 份）' +
+        '</div>' +
+        '<button type="button" id="workshop-goto-shop-btn" class="action-btn action-btn--save">🛍️ 前往商店購買</button>' +
+        '</div>';
+      const gotoBtn = document.getElementById("workshop-goto-shop-btn");
+      if (gotoBtn) {
+        gotoBtn.addEventListener("click", function () {
+          closeWorkshopModal();
+          openShopModal();
+        });
+      }
+      return;
+    }
+
     const w = currentPlayer.wardrobe || {};
     const curName = w.customBagName || "我的彩繪環保袋";
     const curColor = w.customBagColor || "#74c69d";
@@ -2942,6 +3009,7 @@
       swatches.map(function (c) {
         return '<button type="button" data-swatch="' + c + '" style="width:24px;height:24px;border-radius:6px;border:1.5px solid #999;background:' + c + ';cursor:pointer;" title="' + (c === "#ffffff" ? "橡皮擦(白色)" : c) + '"></button>';
       }).join("") +
+      '<button type="button" id="workshop-undo-btn" class="action-btn action-btn--soft" style="padding:4px 10px;font-size:0.85rem;">↩️ 上一步</button>' +
       '<button type="button" id="workshop-clear-btn" class="action-btn action-btn--soft" style="padding:4px 10px;font-size:0.85rem;">🧹 清空</button>' +
       '</div>' +
       '<div id="workshop-pixel-grid" style="display:grid;grid-template-columns:repeat(24,1fr);width:100%;max-width:336px;aspect-ratio:1/1;margin:0 auto;border:2px solid #86bd92;background:#fff;touch-action:none;user-select:none;">' +
@@ -2955,6 +3023,12 @@
     const colorInput = document.getElementById("workshop-bag-color");
     const gridEl = document.getElementById("workshop-pixel-grid");
     let isDrawing = false;
+    const historyStack = [];
+
+    function pushHistory() {
+      historyStack.push(gridData.slice());
+      if (historyStack.length > 30) historyStack.shift();
+    }
 
     function paintCell(cell) {
       if (!cell || !cell.hasAttribute("data-px")) return;
@@ -2970,9 +3044,22 @@
       });
     });
 
+    const undoBtn = document.getElementById("workshop-undo-btn");
+    if (undoBtn && gridEl) {
+      undoBtn.addEventListener("click", function () {
+        if (!historyStack.length) return;
+        const prev = historyStack.pop();
+        for (let i = 0; i < 576; i++) gridData[i] = prev[i];
+        gridEl.querySelectorAll("[data-px]").forEach(function (c, idx) {
+          c.style.background = prev[idx];
+        });
+      });
+    }
+
     const clearBtn = document.getElementById("workshop-clear-btn");
     if (clearBtn && gridEl) {
       clearBtn.addEventListener("click", function () {
+        pushHistory();
         for (let i = 0; i < 576; i++) gridData[i] = "#ffffff";
         gridEl.querySelectorAll("[data-px]").forEach(function (c) {
           c.style.background = "#ffffff";
@@ -2982,6 +3069,7 @@
 
     if (gridEl) {
       gridEl.addEventListener("mousedown", function (e) {
+        pushHistory();
         isDrawing = true;
         paintCell(e.target);
       });
@@ -2990,6 +3078,7 @@
       });
       window.addEventListener("mouseup", function () { isDrawing = false; });
       gridEl.addEventListener("touchstart", function (e) {
+        pushHistory();
         const t = e.touches[0];
         if (t) paintCell(document.elementFromPoint(t.clientX, t.clientY));
       }, { passive: true });
@@ -3003,11 +3092,16 @@
     if (craftBtn) {
       craftBtn.addEventListener("click", function () {
         const nameEl = document.getElementById("workshop-bag-name");
-        currentPlayer = playerStore.craftCustomBag(
+        const res = playerStore.craftCustomBag(
           nameEl ? nameEl.value.trim() : curName,
           colorInput ? colorInput.value : curColor,
           gridData
         );
+        if (!res.ok) {
+          renderWorkshop();
+          return;
+        }
+        currentPlayer = res.player;
         renderPlayerBar();
         closeWorkshopModal();
         showRewardPopup("🎨 創作完成！", "已製作「" + (currentPlayer.wardrobe.customBagName) + "」並獲得 +30 EXP！");
@@ -3084,6 +3178,40 @@
       if (gateLoginMsg) gateLoginMsg.textContent = "";
       updateLoginGate(res.user);
     });
+  }
+  const toggleHudBtn = document.getElementById("toggle-hud-btn");
+  const gameShellEl = document.querySelector(".game-shell");
+
+  function setHudCollapsed(collapsed) {
+    if (!gameShellEl || !toggleHudBtn) return;
+    if (collapsed) {
+      gameShellEl.classList.add("hud-collapsed");
+      toggleHudBtn.textContent = "📋 顯示選單";
+    } else {
+      gameShellEl.classList.remove("hud-collapsed");
+      toggleHudBtn.textContent = "🗺️ 隱藏選單";
+    }
+  }
+
+  if (toggleHudBtn) {
+    toggleHudBtn.addEventListener("click", function () {
+      const isCollapsed = gameShellEl && gameShellEl.classList.contains("hud-collapsed");
+      setHudCollapsed(!isCollapsed);
+    });
+  }
+
+  if (gameShellEl) {
+    let swipeStartY = null;
+    gameShellEl.addEventListener("touchstart", function (e) {
+      if (e.touches && e.touches[0]) swipeStartY = e.touches[0].clientY;
+    }, { passive: true });
+    gameShellEl.addEventListener("touchend", function (e) {
+      if (swipeStartY === null || !e.changedTouches || !e.changedTouches[0]) return;
+      const dy = e.changedTouches[0].clientY - swipeStartY;
+      swipeStartY = null;
+      if (dy > 60) setHudCollapsed(true);
+      else if (dy < -60) setHudCollapsed(false);
+    }, { passive: true });
   }
 })();
 
